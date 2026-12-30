@@ -10,7 +10,7 @@ Use **User Database → Send app popup** for a role or all users. Open a user's 
 
 ## Live Operations on a separate PC
 
-Use the desktop build containing **Another PC** on both devices. The spare PC only needs its primary monitor. Both machines must be on a trusted private network that allows devices to communicate.
+Use Golden Hand Admin v1.0.24 or later on both devices. The spare PC only needs its primary monitor. Both machines must be on a trusted private network that allows devices to communicate.
 
 1. Leave the admin dashboard on the laptop. If the HDMI monitor already shows **Live Map**, leave it running. Otherwise select **Extend** in Windows, then use **Manage displays → This laptop** to assign the map to HDMI. Leave local **Live Operations** off.
 2. On the laptop, select the header display button, **Another PC**, the Wi-Fi or Ethernet address and **Start sharing**. Keep the laptop awake and signed in as the main administrator.
