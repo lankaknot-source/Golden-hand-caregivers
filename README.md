@@ -18,7 +18,7 @@ Press **Esc** or **Exit full screen** to return to the dashboard. Anyone who can
 
 Use Golden Hand Admin v1.0.24 or later on both devices. The spare PC only needs its primary monitor. Both machines must be on a trusted private network that allows devices to communicate.
 
-1. Leave the admin dashboard on the laptop. If the HDMI monitor already shows **Live Map**, leave it running. Otherwise select **Extend** in Windows, then use **Manage displays → This laptop** to assign the map to HDMI. Leave local **Live Operations** off.
+1. Leave the admin dashboard on the laptop. If the HDMI monitor already shows **Live Map**, leave it running. Otherwise select **Extend** in Windows, then use **Manage displays → This PC** to assign the map to HDMI. Leave local **Live Operations** off.
 2. On the laptop, select the header display button, **Another PC**, the Wi-Fi or Ethernet address and **Start sharing**. Keep the laptop awake and signed in as the main administrator.
 3. On the spare PC, open **Live Operations → Display only** from the sign-in screen. Enter the private IPv4 address shown on the laptop and choose **Connect to laptop**. No admin sign-in is needed on this PC.
 4. Compare all eight characters on both screens. Select **Codes match · Allow** only for your own PC with an identical code. Decline unexpected requests.
@@ -27,6 +27,14 @@ Use Golden Hand Admin v1.0.24 or later on both devices. The spare PC only needs 
 Sharing uses TLS 1.3 on TCP port 47831 on the selected address. If Windows asks, allow access on your trusted private network only. Do not forward the port on the router. Guest Wi-Fi isolation may block the connection. The PC receives counts, temporary codes, districts, statuses, activity times and predefined alerts. Keep the screen in a trusted room.
 
 After a dropped connection the PC hides the board and retries automatically using a temporary in-memory ticket and the pinned certificate. If the laptop changes address, restarts or stays disconnected, stop and restart sharing and pair again. Alerts during an outage are not replayed. Check the laptop notification history for missed events.
+
+## GPS fixes and nearby places
+
+The administrator uses the newest valid position for each person from Firestore `live_locations` and Realtime Database `locations`. Timestamped records take priority over untimed records. The last changed position wins ties. If neither feed supplies usable coordinates, the map can show the saved profile position. A display heartbeat does not indicate that the phone has sent another GPS fix. Check **Last update** on the map.
+
+The dashboard popup and 3D map card use an offline Sri Lanka place index. **Mapped site** means the coordinate falls in a mapped hospital or clinic boundary. **Near** gives an approximate distance to a mapped edge, point or locality. GPS errors and incomplete or outdated coverage can affect the result. A point inside a boundary cannot verify entry into a building. The place name stays off Live Operations.
+
+Place data © OpenStreetMap contributors, via Geofabrik, licensed under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). See [data notice](assets/lk-places-LICENSE.txt) and [derived database](assets/lk-places.js). To refresh the index, run `python3 scripts/build-places.py path/to/sri-lanka.osm.pbf` with osmium and shapely installed and update the source date in the notice.
 
 ## Three displays on Windows
 

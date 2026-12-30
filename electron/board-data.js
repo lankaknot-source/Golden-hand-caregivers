@@ -1,4 +1,5 @@
 // Only session-local references and operational fields cross into the wall windows.
+const boardGPS = typeof module !== 'undefined' ? require('./locations') : liveGPS;
 function makeBoardData({ isNurseProfile, isApprovedStaff, getUserDistrict }) {
   const aliases = new Map();
   const counters = {};
@@ -15,11 +16,9 @@ function makeBoardData({ isNurseProfile, isApprovedStaff, getUserDistrict }) {
     return user ? code(isNurseProfile(user) ? 'NU' : user.role === 'CLIENT' ? 'CL' : 'CG', user.id) : '—';
   }
   function coords(user, locations) {
-    const pos = locations[user.id] || {};
-    const lat = pos.lat ?? pos.latitude ?? user.locationLat;
-    const lng = pos.lng ?? pos.longitude ?? user.locationLng;
-    if (![lat, lng].every((v) => v != null && String(v).trim() && Number.isFinite(+v))) return;
-    if (Math.abs(lat) <= 90 && Math.abs(lng) <= 180 && (+lat || +lng)) return [+lng, +lat];
+    const fix =
+      boardGPS.read(locations[user.id]) || boardGPS.read({ lat: user.locationLat, lng: user.locationLng });
+    if (fix) return [fix.lng, fix.lat];
   }
   function time(t) {
     if (t?.seconds) return t.seconds * 1000;
@@ -89,16 +88,15 @@ function makeBoardData({ isNurseProfile, isApprovedStaff, getUserDistrict }) {
       }
       const pos = coords(u, locations);
       if (pos && !client) {
-        const loc = locations[u.id];
+        const loc = boardGPS.read(locations[u.id]);
         staff[staffCode(u)] = {
           role: nurse ? 'Nurse' : 'Caregiver',
           district: getUserDistrict(u) || '—',
           ...(showNames && u.name ? { name: String(u.name).slice(0, 65) } : {}),
           ...assignments.get(u.id),
           shared: Boolean(loc),
-          updated: time(
-            loc?.updatedAt || loc?.timestamp || loc?.lastUpdatedAt || loc?.lastUpdated || u.locationUpdatedAt,
-          ),
+          ...(u._mapPlace ? { place: u._mapPlace } : {}),
+          updated: loc ? loc.updatedAt : boardGPS.timestamp(u.locationUpdatedAt),
         };
       }
       if (pos)

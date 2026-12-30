@@ -13,11 +13,16 @@ function makeUserDatabase() {
   let nextTimer = 0;
   const globals = {
     console: { error() {} },
+    liveGPS: require('../electron/locations'),
+    markersMap: {},
+    renderLiveMapMarkers() {},
+    updateMapConnections() {},
     window: {
       currentAdminAccess: { role: 'SUPER_ADMIN' },
       currentUserFilter: 'CAREGIVER',
       currentGenderFilter: 'ALL',
       allBookingsMap: {},
+      liveLocationDataMap: {},
       loadAuthCreationTimesForProfiles() {},
       renderSupplierCaregiverPicker() {},
     },

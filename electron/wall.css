@@ -255,8 +255,16 @@ td span {
   filter: drop-shadow(0 0 7px currentColor);
   font: normal 28px/1 Arial;
 }
-.pin i:before {
-  content: '◆';
+.pin.free i,
+.caregiver-symbol {
+  display: inline-block;
+  width: 28px;
+  height: 35px;
+  background: url(../assets/caregiver-pin.svg) center/contain no-repeat;
+}
+#legend .caregiver-symbol {
+  width: 1.7vw;
+  height: 2.15vw;
 }
 .pin.nurse i:before {
   content: '✚';
@@ -292,15 +300,15 @@ td span {
   font-size: 56px;
 }
 .pin.selected.free i {
-  background: conic-gradient(from 45deg, #2cfbc1, #007958, #aaffcf, #0e9, #2cfbc1);
-  width: 45px;
-  height: 62px;
-  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
-  position: relative;
-  left: -9px;
+  width: 48px;
+  height: 60px;
 }
-.pin.selected.free i:before {
-  content: '';
+.pin.selected.free {
+  width: 48px;
+  height: 78px;
+}
+.pin.selected.free span {
+  left: 56px;
 }
 .pin span {
   position: absolute;
@@ -371,12 +379,29 @@ td span {
   color: var(--accent);
   font-size: 1.2vw;
 }
+#staff-place {
+  margin-top: 1.6vh;
+  padding: 1.3vh 1vw;
+  background: #0c3845;
+  border-left: 3px solid var(--accent);
+  border-radius: 5px 10px 10px 5px;
+  overflow-wrap: anywhere;
+}
+#place-label {
+  text-transform: uppercase;
+}
+#place-name {
+  display: block;
+  font-size: clamp(15px, 1.3vw, 24px);
+  line-height: 1.2;
+  margin-top: 5px;
+}
 #staff-card dl {
   border-block: 1px solid #ffffff24;
-  padding: 2.4vh 0;
+  padding: 1.7vh 0;
   display: grid;
   grid-template-columns: auto 1fr;
-  gap: 1.9vh 1vw;
+  gap: 1.45vh 1vw;
   font-size: clamp(13px, 1.07vw, 22px);
 }
 #staff-card dt {

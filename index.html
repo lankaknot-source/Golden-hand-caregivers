@@ -1882,6 +1882,9 @@
     <script src="electron/alert-rules.js"></script>
     <script src="electron/alert-center.js"></script>
     <script src="electron/manual-jobs.js"></script>
+    <script src="assets/lk-places.js"></script>
+    <script src="electron/places.js"></script>
+    <script src="electron/locations.js"></script>
     <script src="electron/board-data.js"></script>
     <script src="electron/console.js"></script>
     <!-- Firebase JS SDK -->
@@ -1916,7 +1919,6 @@
         
         window.allUsersDataMap = {}; 
         window.liveLocationDataMap = {};
-        window.rtdbLocationDataMap = {};
         window.firestoreLiveLocationDataMap = {};
         window.geofenceIncidents = {}; 
         window.allBookingsMap = {};
@@ -1951,7 +1953,11 @@
 
         const alertsCenter = createAlertCenter(onSnapshot);
         const screens = startConsole({isNurseProfile, getUserDistrict, isApprovedStaff: u => window.isApprovedStaff(u)});
+        let mapUnsubscribers = [];
         onAuthStateChanged(auth, async (user) => {
+            stopLiveMapTracking();
+            clearSupplierSubscriptions();
+            stopUserDatabaseListener();
             if (user) {
                 try {
                     const email = (user.email || '').toLowerCase();
@@ -2009,8 +2015,6 @@
                 }
                 setTimeout(() => window.showPendingDesktopReleaseNotes?.(), 350);
             } else {
-                clearSupplierSubscriptions();
-                stopUserDatabaseListener();
                 stopAnnouncementList();
                 window.currentAdminAccess = null;
                 screens.session();
@@ -2067,7 +2071,6 @@
             window.allUsersDataMap = {};
             window.liveLocationDataMap = {};
             window.firestoreLiveLocationDataMap = {};
-            window.rtdbLocationDataMap = {};
             window.allBookingsMap = {};
             activeBookingsData = [];
             Object.values(markersMap).forEach(marker => marker.remove());
@@ -2098,18 +2101,7 @@
                         renderSupplierState();
                         return;
                     }
-                    const previous = window.allUsersDataMap[caregiverId] || {};
-                    const user = { ...snapshot.data(), id: caregiverId };
-                    user._fallbackLocationLat = user.locationLat;
-                    user._fallbackLocationLng = user.locationLng;
-                    const live = window.firestoreLiveLocationDataMap[caregiverId];
-                    if (live) {
-                        user.locationLat = live.lat ?? live.latitude;
-                        user.locationLng = live.lng ?? live.longitude;
-                    } else if (previous.locationLat != null) {
-                        user.locationLat = previous.locationLat;
-                        user.locationLng = previous.locationLng;
-                    }
+                    const user = liveGPS.profile(snapshot.data(), caregiverId, window.liveLocationDataMap[caregiverId]);
                     window.allUsersDataMap[caregiverId] = user;
                     renderLiveUserMarker(caregiverId, user);
                     renderSupplierState();
@@ -2118,15 +2110,12 @@
 
                 if (access.permissions?.liveMap === true) {
                     const locationUnsubscribe = onSnapshot(doc(db, 'live_locations', caregiverId), snapshot => {
-                        if (snapshot.exists()) window.firestoreLiveLocationDataMap[caregiverId] = snapshot.data();
+                        if (snapshot.exists()) window.firestoreLiveLocationDataMap[caregiverId] = liveGPS.read(snapshot.data());
                         else delete window.firestoreLiveLocationDataMap[caregiverId];
                         window.liveLocationDataMap = { ...window.firestoreLiveLocationDataMap };
                         const user = window.allUsersDataMap[caregiverId];
                         if (user) {
-                            const live = window.firestoreLiveLocationDataMap[caregiverId];
-                            user.locationLat = live ? (live.lat ?? live.latitude) : user._fallbackLocationLat;
-                            user.locationLng = live ? (live.lng ?? live.longitude) : user._fallbackLocationLng;
-                            user.locationUpdatedAt = live?.updatedAt ?? live?.timestamp ?? live?.lastUpdatedAt;
+                            liveGPS.apply(user, window.liveLocationDataMap[caregiverId]);
                             renderLiveUserMarker(caregiverId, user);
                             renderSupplierState();
                         }
@@ -3499,7 +3488,17 @@ window.webPackages = {
                 if (snapshot.empty && snapshot.metadata.fromCache) return;
                 clearTimeout(usersLoadTimer);
                 window.allUsersDataMap = {};
-                snapshot.forEach((doc) => { const user = doc.data(); user.id = doc.id; window.allUsersDataMap[doc.id] = user; });
+                snapshot.forEach((doc) => {
+                    window.allUsersDataMap[doc.id] = liveGPS.profile(doc.data(), doc.id, window.liveLocationDataMap[doc.id]);
+                });
+                for (const id of Object.keys(markersMap)) {
+                    if (!Object.hasOwn(window.allUsersDataMap, id)) {
+                        markersMap[id].remove();
+                        delete markersMap[id];
+                    }
+                }
+                renderLiveMapMarkers();
+                updateMapConnections();
                 try {
                     window.renderUsersTable();
                 } catch (error) {
@@ -3638,7 +3637,6 @@ window.webPackages = {
                     user.kycStatus = String(user.kycStatus || (user.isVerified ? 'APPROVED' : 'PENDING')).toUpperCase();
                     if (!['CAREGIVER', 'NURSE', 'CLIENT'].includes(user.role)) return;
                     if (!user.kycStatus && !user.kycSubmitted && !kycDocumentCount(user)) return;
-                    window.allUsersDataMap[user.id] = user;
                     applications.push(user);
                 });
                 applications.sort((first, second) => kycSubmissionMillis(second) - kycSubmissionMillis(first));
@@ -4590,7 +4588,7 @@ window.webPackages = {
             // Initialize map
             adminMap = L.map('admin-map').setView([6.9271, 79.8612], 12); 
             L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { 
-                attribution: '&copy; OpenStreetMap',
+                attribution: '<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>',
                 maxZoom: 19
             }).addTo(adminMap);
             applyMapTheme();
@@ -4605,79 +4603,51 @@ window.webPackages = {
             }, 100);
         }
 
-        function startLiveMapTracking() {
-            onSnapshot(query(collection(db, "bookings"), where("status", "in", ["ACCEPTED", "IN_PROGRESS"])), (snapshot) => { 
-                activeBookingsData = snapshot.docs.map(doc => ({id: doc.id, ...doc.data()})); 
-                updateMapConnections(); 
-            });
-            
-            onSnapshot(collection(db, "users"), (snapshot) => {
-                window.allUsersDataMap = {};
-                const currentUserIds = new Set();
-                snapshot.forEach((docSnap) => {
-                    const user = docSnap.data(); 
-                    const userId = docSnap.id; 
-                    user.id = userId;
-                    const fallbackLat = user.locationLat;
-                    const fallbackLng = user.locationLng;
-                    user._fallbackLocationLat = fallbackLat;
-                    user._fallbackLocationLng = fallbackLng;
-                    delete user.locationLat;
-                    delete user.locationLng;
-                    const live = window.liveLocationDataMap[userId];
-                    if (live) {
-                        user.locationLat = live.lat;
-                        user.locationLng = live.lng;
-                    } else {
-                        user.locationLat = fallbackLat;
-                        user.locationLng = fallbackLng;
-                    }
-                    window.allUsersDataMap[userId] = user;
-                    currentUserIds.add(userId);
-                    renderLiveUserMarker(userId, user);
-                });
-                Object.keys(markersMap).forEach((userId) => {
-                    if (!currentUserIds.has(userId)) {
-                        markersMap[userId].remove();
-                        delete markersMap[userId];
-                    }
-                });
-                updateMapConnections();
-                renderOperations(Object.values(window.allBookingsMap || {}));
-            });
-
-            onSnapshot(collection(db, "live_locations"), (snapshot) => {
-                window.firestoreLiveLocationDataMap = {};
-                snapshot.forEach((locationDoc) => {
-                    const location = locationDoc.data();
-                    window.firestoreLiveLocationDataMap[locationDoc.id] = location;
-                });
-                applyLiveLocationSources();
-            }, (error) => console.warn('Firestore live_locations unavailable:', error));
-
-            onValue(databaseRef(realtimeDb, 'locations'), (snapshot) => {
-                window.rtdbLocationDataMap = snapshot.val() || {};
-                applyLiveLocationSources();
-            }, (error) => console.error('Realtime Database locations unavailable:', error));
+        function stopLiveMapTracking() {
+            mapUnsubscribers.forEach(unsubscribe => unsubscribe());
+            mapUnsubscribers = [];
+            window.liveLocationDataMap = {};
+            window.firestoreLiveLocationDataMap = {};
+            Object.values(markersMap).forEach(marker => marker.remove());
+            markersMap = {};
+            activePolylines.forEach(line => line.remove());
+            activePolylines = [];
+            activeBookingsData = [];
+            window.allUsersDataMap = {};
         }
 
-        function applyLiveLocationSources() {
-            window.liveLocationDataMap = {
-                ...window.firestoreLiveLocationDataMap,
-                ...window.rtdbLocationDataMap
-            };
-            Object.entries(window.allUsersDataMap).forEach(([userId, user]) => {
-                const live = window.liveLocationDataMap[userId];
-                if (live) {
-                    user.locationLat = live.lat ?? live.latitude;
-                    user.locationLng = live.lng ?? live.longitude;
-                } else {
-                    user.locationLat = user._fallbackLocationLat;
-                    user.locationLng = user._fallbackLocationLng;
+        function startLiveMapTracking() {
+            // loadAllUsers owns profile changes. GPS snapshots only update positions.
+            const replace = liveGPS.createFeed();
+            function receive(source, records) {
+                const previous = window.liveLocationDataMap;
+                const current = replace(source, records);
+                window.liveLocationDataMap = current;
+                for (const [id, user] of Object.entries(window.allUsersDataMap)) {
+                    if (previous[id] === current[id]) continue;
+                    liveGPS.apply(user, current[id]);
+                    renderLiveUserMarker(id, user);
                 }
-                renderLiveUserMarker(userId, user);
-            });
-            updateMapConnections();
+                updateMapConnections();
+            }
+            mapUnsubscribers.push(onSnapshot(query(collection(db, "bookings"), where("status", "in", ["ACCEPTED", "IN_PROGRESS"])), snapshot => {
+                activeBookingsData = snapshot.docs.map(doc => ({id: doc.id, ...doc.data()}));
+                updateMapConnections();
+            }));
+            mapUnsubscribers.push(onSnapshot(collection(db, "live_locations"), snapshot => {
+                const records = Object.create(null);
+                snapshot.forEach(doc => { records[doc.id] = doc.data(); });
+                receive('firestore', records);
+            }, error => {
+                receive('firestore', {});
+                console.warn('Firestore live_locations unavailable:', error);
+            }));
+            mapUnsubscribers.push(onValue(databaseRef(realtimeDb, 'locations'), snapshot => {
+                receive('realtime', snapshot.val());
+            }, error => {
+                receive('realtime', {});
+                console.warn('Realtime Database locations unavailable:', error);
+            }));
         }
 
         function renderLiveMapMarkers() {
@@ -4727,7 +4697,7 @@ window.webPackages = {
 
             const lat = Number(user.locationLat);
             const lng = Number(user.locationLng);
-            const hasLocation = Number.isFinite(lat) && Number.isFinite(lng) && lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180 && (lat !== 0 || lng !== 0);
+            const hasLocation = user.locationLat != null && user.locationLng != null && Number.isFinite(lat) && Number.isFinite(lng) && lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180 && (lat !== 0 || lng !== 0);
             const isNurse = isNurseProfile(user);
             const isSupportedRole = isNurse || user.role === 'CAREGIVER' || user.role === 'CLIENT';
 
@@ -4770,7 +4740,13 @@ window.webPackages = {
             const restrictedSupplier = window.currentAdminAccess?.role === 'SUPPLIER_ADMIN';
             const privateDetails = restrictedSupplier ? '' : `<div style="margin-top:6px;font-size:11px;color:gray;">${escapeOps(user.phone || 'N/A')}</div>`;
             const profileAction = restrictedSupplier ? '' : `<button type="button" onclick="openMapProfile('${encodedUserId}')" style="width:100%;margin-top:10px;padding:7px 10px;border:0;border-radius:7px;background:#0D3B66;color:white;font-size:11px;font-weight:700;cursor:pointer;">Open Profile</button>`;
-            const popupContent = `<div style="min-width:205px;"><div style="display:flex;gap:10px;align-items:center;">${avatar}<div><div class="map-popup-title" style="font-weight:bold;font-size:13px;margin-bottom:4px;">${escapeOps(user.name || 'Unknown')}</div><span class="map-popup-role" style="background-color:${markerColor};color:white;padding:3px 8px;border-radius:4px;font-size:11px;display:inline-block;">${roleDisplay}</span>${privateDetails}${userDistrict ? `<div style="font-size:11px;color:#555;margin-top:3px;">📍 ${escapeOps(userDistrict)}</div>` : ''}</div></div>${profileAction}</div>`;
+            const place = user._mapPlace;
+            const placeLine = place ? `<div style="margin-top:9px;color:#0f6856;font-size:12px;font-weight:700">${escapeOps(place.label)} · ${escapeOps(place.name)}${place.meters ? ' (~' + Number(place.meters) + ' m)' : ''}</div>` : '';
+            const positionSource = window.liveLocationDataMap[userId] ? 'Shared GPS' : 'Saved position';
+            const positionTime = user.locationUpdatedAt
+                ? new Date(user.locationUpdatedAt).toLocaleString('en-GB', {timeZone:'Asia/Colombo',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',second:'2-digit'})
+                : 'Time unknown';
+            const popupContent = `<div style="min-width:205px;"><div style="display:flex;gap:10px;align-items:center;">${avatar}<div><div class="map-popup-title" style="font-weight:bold;font-size:13px;margin-bottom:4px;">${escapeOps(user.name || 'Unknown')}</div><span class="map-popup-role" style="background-color:${markerColor};color:white;padding:3px 8px;border-radius:4px;font-size:11px;display:inline-block;">${roleDisplay}</span>${privateDetails}${userDistrict ? `<div style="font-size:11px;color:#555;margin-top:3px;">📍 ${escapeOps(userDistrict)}</div>` : ''}</div></div>${placeLine}<div style="margin-top:8px;font-size:11px;color:#475569">${positionSource} · ${positionTime}</div>${profileAction}</div>`;
 
             if (markersMap[userId]) {
                 markersMap[userId].setLatLng([lat, lng]);

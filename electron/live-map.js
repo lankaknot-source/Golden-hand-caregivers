@@ -174,6 +174,13 @@ function run() {
     $('#staff-status').textContent = '●  ' + p.status;
     const fields = $('#staff-fields');
     fields.replaceChildren();
+    const site = $('#staff-place');
+    const place = info.place;
+    site.hidden = !place;
+    if (place) {
+      $('#place-label').textContent = place.label + (place.meters ? ' · ~' + place.meters + ' m' : '');
+      $('#place-name').textContent = place.name;
+    }
     const time = info.updated
       ? new Date(info.updated).toLocaleString('en-GB', {
           timeZone: 'Asia/Colombo',
@@ -181,6 +188,7 @@ function run() {
           month: 'short',
           hour: '2-digit',
           minute: '2-digit',
+          second: '2-digit',
         })
       : 'Time unknown';
     for (const [label, value] of [
@@ -248,7 +256,7 @@ function run() {
     lastSelection = selected?.id;
     $('#legend').replaceChildren();
     for (const [shape, text, count, c] of [
-      ['◆', 'Available', free, colors.free],
+      ['', 'Available', free, colors.free],
       ['⬢', 'On duty', duty, colors.duty],
       ['✚', 'Nurses', nurses, colors.nurse],
       ['●', 'Clients', points.filter((p) => p.kind === 'client').length, colors.client],
@@ -256,6 +264,7 @@ function run() {
     ]) {
       const el = node('div', ''),
         icon = node('b', shape);
+      if (!shape) icon.className = 'caregiver-symbol';
       icon.style.color = c;
       el.append(icon, text + '  ' + count);
       $('#legend').append(el);
