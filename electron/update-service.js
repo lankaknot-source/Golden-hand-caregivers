@@ -7,6 +7,8 @@ function createUpdateManager({
   setIntervalFn = setInterval,
   logger = console,
 }) {
+  // A standalone preview must never install a published release over the user's app.
+  const preview = app.getVersion().includes('-preview.');
   let started = false;
   let checking = false;
   let state = {
@@ -41,7 +43,7 @@ function createUpdateManager({
   }
 
   async function checkForUpdates(manual = false) {
-    if (!app.isPackaged) {
+    if (!app.isPackaged || preview) {
       return publish({ status: 'development', message: 'Update checks run in the installed app.' });
     }
     if (checking) return { ...state };
@@ -72,7 +74,7 @@ function createUpdateManager({
     if (started) return;
     started = true;
 
-    if (!app.isPackaged) {
+    if (!app.isPackaged || preview) {
       publish({ status: 'development', message: 'Update checks run in the installed app.' });
       return;
     }

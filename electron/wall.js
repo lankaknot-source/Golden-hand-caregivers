@@ -1,5 +1,12 @@
 const $ = (s) => document.querySelector(s);
 const isMap = location.hash === '#map';
+if (location.hash === '#here') {
+  const exit = document.createElement('button');
+  exit.id = 'exit-here';
+  exit.textContent = 'Exit full screen · Esc';
+  exit.onclick = () => window.close();
+  $('header').insertBefore(exit, $('#signal'));
+}
 const clock = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Colombo', timeStyle: 'medium' });
 let latest,
   received = 0,

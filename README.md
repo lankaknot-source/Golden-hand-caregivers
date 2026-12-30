@@ -8,6 +8,12 @@ For app popups, deploy the Firestore rules from this repository and release the 
 
 Use **User Database → Send app popup** for a role or all users. Open a user's **View Details → Send app popup** for an individual. When an approved profile has missing phone or NVQ data, the individual popup can link to the missing-details form. The form saves those details to the account and retains its approval.
 
+## Full-screen Live Operations on this PC
+
+On a trusted PC with internet access, sign in to the main administrator dashboard and click **Live Operations** above the sidebar navigation. You can also select **Manage displays → This PC → Live Operations · Full screen here**. A single monitor is enough. The board uses this PC's own dashboard data, sound settings and alerts. It leaves external displays and any active sharing session running.
+
+Press **Esc** or **Exit full screen** to return to the dashboard. Anyone who can use the keyboard can return to the signed-in account. Sign out when leaving the computer. For a display without an admin session, use the paired mode below.
+
 ## Live Operations on a separate PC
 
 Use Golden Hand Admin v1.0.24 or later on both devices. The spare PC only needs its primary monitor. Both machines must be on a trusted private network that allows devices to communicate.

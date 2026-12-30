@@ -8,6 +8,7 @@ contextBridge.exposeInMainWorld('goldenHandAdmin', Object.freeze({
   pcCommand: (action,value) => ipcRenderer.send("pc:command", action,value),
   pcInterfaces: () => ipcRenderer.invoke("pc:interfaces"),
   onPcState: callback => ipcRenderer.on("pc:state", (_,state) => callback(state)),
+  openLocalOperations: () => ipcRenderer.invoke("screens:here"),
   listScreens: () => ipcRenderer.invoke("screens:list"),
   setScreens: selection => ipcRenderer.invoke("screens:set", selection),
   sendScreen: (key,data) => ipcRenderer.send("screens:data", key,data),

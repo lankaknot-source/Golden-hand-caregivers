@@ -15,7 +15,8 @@ function attachDisplays(main, { BrowserWindow, screen, ipcMain }) {
         width: size.width,
         height: size.height,
         main: id === laptop,
-        view: sources.find((key) => windows.get(key)?.id === id),
+        view:
+          windows.get('here')?.id === id ? 'operations' : sources.find((key) => windows.get(key)?.id === id),
       }));
   }
   function notify() {
@@ -27,12 +28,13 @@ function attachDisplays(main, { BrowserWindow, screen, ipcMain }) {
     if (item && !item.win.isDestroyed()) item.win.destroy();
   }
   function clear() {
+    stop('here');
     sources.forEach(stop);
   }
   function refresh() {
     const targets = state();
     for (const [key, { id }] of windows) {
-      if (!targets.some((d) => d.id === id && !d.main)) stop(key);
+      if (!targets.some((d) => d.id === id && d.main === (key === 'here'))) stop(key);
     }
     notify();
   }
@@ -47,50 +49,68 @@ function attachDisplays(main, { BrowserWindow, screen, ipcMain }) {
         throw Error('Choose separate external displays.');
       used.add(id);
     }
+    stop('here');
     for (const key of sources) if (windows.get(key)?.id !== selection[key]) stop(key);
     for (const key of sources) {
       const id = selection[key];
       if (id == null || windows.has(key)) continue;
       const display = screen.getAllDisplays().find((d) => d.id === id);
-      const win = new BrowserWindow({
-        ...display.bounds,
-        show: false,
-        frame: false,
-        backgroundColor: '#051222',
-        webPreferences: {
-          preload: path.join(__dirname, 'wall-preload.js'),
-          sandbox: true,
-          contextIsolation: true,
-          nodeIntegration: false,
-        },
-      });
-      windows.set(key, { win, id });
-      win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
-      win.webContents.on('will-navigate', (e) => e.preventDefault());
-      win.webContents.on('before-input-event', (_, input) => {
-        if (input.key === 'Escape') win.close();
-      });
-      win.on('closed', () => {
-        if (windows.get(key)?.win === win) {
-          windows.delete(key);
-          notify();
-        }
-      });
-      win.webContents.on('render-process-gone', () => win.destroy());
-      win.once('ready-to-show', () => {
-        if (win.isDestroyed()) return;
-        win.setFullScreen(true);
-        win.showInactive();
-        notify();
-      });
-      win.loadFile(path.join(__dirname, 'wall.html'), { hash: key }).catch(() => {
-        if (!win.isDestroyed()) win.destroy();
-      });
+      openWall(key, display);
     }
     return state();
   }
+  function openWall(key, display) {
+    const here = key === 'here';
+    const win = new BrowserWindow({
+      ...display.bounds,
+      ...(here ? { parent: main, modal: true } : {}),
+      show: false,
+      frame: false,
+      backgroundColor: '#051222',
+      webPreferences: {
+        preload: path.join(__dirname, 'wall-preload.js'),
+        sandbox: true,
+        contextIsolation: true,
+        nodeIntegration: false,
+      },
+    });
+    windows.set(key, { win, id: display.id });
+    win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+    win.webContents.on('will-navigate', (e) => e.preventDefault());
+    win.webContents.on('before-input-event', (_, input) => {
+      if (input.key === 'Escape') win.close();
+    });
+    win.on('closed', () => {
+      if (windows.get(key)?.win === win) {
+        windows.delete(key);
+        notify();
+      }
+    });
+    win.webContents.on('render-process-gone', () => win.destroy());
+    win.once('ready-to-show', () => {
+      if (win.isDestroyed()) return;
+      win.setFullScreen(true);
+      if (here) win.show();
+      else win.showInactive();
+      notify();
+    });
+    return win.loadFile(path.join(__dirname, 'wall.html'), { hash: key }).catch((error) => {
+      if (!win.isDestroyed()) {
+        win.destroy();
+        if (here) throw error;
+      }
+    });
+  }
+  async function openHere(event) {
+    if (!trusted(event)) throw Error('Only the dashboard can open Live Operations.');
+    const current = windows.get('here')?.win;
+    if (current) current.focus();
+    else await openWall('here', screen.getDisplayMatching(main.getBounds()));
+    return state();
+  }
   function send(event, key, data) {
-    if (!trusted(event)) return;
+    if (!trusted(event) || !sources.includes(key)) return;
+    if (key === 'operations') windows.get('here')?.win.webContents.send('wall:data', data);
     windows.get(key)?.win.webContents.send('wall:data', data);
   }
   ipcMain.handle('screens:preview', async (event) => {
@@ -102,6 +122,7 @@ function attachDisplays(main, { BrowserWindow, screen, ipcMain }) {
   });
   ipcMain.handle('screens:list', (e) => (trusted(e) ? state() : []));
   ipcMain.handle('screens:set', configure);
+  ipcMain.handle('screens:here', openHere);
   ipcMain.on('screens:data', send);
   const changes = ['display-added', 'display-removed', 'display-metrics-changed'];
   changes.forEach((type) => screen.on(type, refresh));
@@ -114,6 +135,7 @@ function attachDisplays(main, { BrowserWindow, screen, ipcMain }) {
     ipcMain.removeHandler('screens:preview');
     ipcMain.removeHandler('screens:list');
     ipcMain.removeHandler('screens:set');
+    ipcMain.removeHandler('screens:here');
     ipcMain.removeListener('screens:data', send);
   });
 }

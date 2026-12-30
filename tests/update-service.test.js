@@ -4,7 +4,7 @@ const { EventEmitter } = require('node:events');
 
 const { createUpdateManager } = require('../electron/update-service');
 
-function createFixture({ packaged = true, dialogResponse = 1 } = {}) {
+function createFixture({ packaged = true, dialogResponse = 1, version = '1.0.5' } = {}) {
   const autoUpdater = new EventEmitter();
   autoUpdater.checkForUpdates = async () => ({ updateInfo: { version: '1.0.6' } });
   autoUpdater.quitAndInstall = () => { autoUpdater.installed = true; };
@@ -16,7 +16,7 @@ function createFixture({ packaged = true, dialogResponse = 1 } = {}) {
   };
   const manager = createUpdateManager({
     autoUpdater,
-    app: { isPackaged: packaged, getVersion: () => '1.0.5' },
+    app: { isPackaged: packaged, getVersion: () => version },
     dialog: { showMessageBox: async () => ({ response: dialogResponse }) },
     getWindow: () => window,
     setTimeoutFn: (callback, delay) => { timers.push({ callback, delay, type: 'timeout' }); return { unref() {} }; },
@@ -63,4 +63,13 @@ test('does not contact update servers in development mode', async () => {
   const state = await fixture.manager.checkForUpdates(true);
   assert.equal(state.status, 'development');
   assert.equal(fixture.timers.length, 0);
+});
+
+test('standalone preview does not download or install updates', async () => {
+  const fixture = createFixture({version: '1.0.25-preview.1'});
+  fixture.manager.start();
+  const state = await fixture.manager.checkForUpdates(true);
+  assert.equal(state.status, 'development');
+  assert.equal(fixture.timers.length, 0);
+  assert.equal(fixture.manager.installUpdate(), false);
 });

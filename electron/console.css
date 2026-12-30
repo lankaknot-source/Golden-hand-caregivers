@@ -510,3 +510,35 @@
   font-size: 12px;
   margin-top: 14px;
 }
+
+#operations-here:not([hidden]) {
+  display: flex;
+  width: calc(100% - 32px);
+  margin: 2px 16px 18px;
+  align-items: center;
+  gap: 10px;
+  background: linear-gradient(105deg, #094048, #0a323f);
+  color: #86ffde;
+  border: 1px solid #277165;
+  border-radius: 12px;
+}
+#operations-here:not([hidden]):hover {
+  background: #105450;
+}
+#operations-here svg {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+#operations-here svg:last-child {
+  margin-left: auto;
+  width: 16px;
+}
+#operations-here[hidden] {
+  display: none !important;
+}
+#display-panel #operations-fullscreen {
+  background: #086652;
+  color: white;
+  margin: 0 0 8px;
+}

@@ -58,7 +58,7 @@ test('wall data uses live positions, anonymous IDs, Sri Lanka dates and correct 
   assert.equal(model.coords({ locationLat: null, locationLng: 5 }, {}), undefined);
 });
 
-test('separate monitors, restricted IPC, disconnect, stop, reload and shutdown', () => {
+function displayFixture() {
   const windows = [];
   const handlers = {};
   const ipcMain = Object.assign(new EventEmitter(), {
@@ -86,6 +86,15 @@ test('separate monitors, restricted IPC, disconnect, stop, reload and shutdown',
       this.full = enabled;
     }
     showInactive() {}
+    show() {
+      this.shown = true;
+    }
+    focus() {
+      this.focused = true;
+    }
+    close() {
+      this.destroy();
+    }
     isDestroyed() {
       return this.dead;
     }
@@ -93,7 +102,8 @@ test('separate monitors, restricted IPC, disconnect, stop, reload and shutdown',
       this.dead = true;
       this.emit('closed');
     }
-    async loadFile() {
+    async loadFile(file, { hash }) {
+      this.hash = hash;
       this.emit('ready-to-show');
     }
   }
@@ -111,6 +121,11 @@ test('separate monitors, restricted IPC, disconnect, stop, reload and shutdown',
   const sender = main.webContents;
   const event = { sender, senderFrame: sender.mainFrame };
   const set = (selection) => handlers['screens:set'](event, selection);
+  return { main, sender, event, set, windows, displays, screen, ipcMain, handlers };
+}
+
+test('separate monitors, restricted IPC, disconnect, stop, reload and shutdown', () => {
+  const { main, sender, event, set, windows, displays, screen, ipcMain, handlers } = displayFixture();
   assert.throws(() => set({ map: 0 }));
   assert.throws(() => set({ map: 1, operations: 1 }));
   assert.throws(() => handlers['screens:set']({ sender, senderFrame: {} }, { map: 1 }));
@@ -134,4 +149,62 @@ test('separate monitors, restricted IPC, disconnect, stop, reload and shutdown',
   main.destroy();
   assert.ok(windows.at(-1).dead);
   assert.deepEqual(handlers, {});
+});
+
+test('one monitor can open the local board, receive alerts and exit without LAN or a second display', async () => {
+  const { main, sender, event, set, windows, displays, screen, ipcMain, handlers } = displayFixture();
+  displays.splice(1);
+  const open = handlers['screens:here'];
+  await assert.rejects(open({ sender, senderFrame: {} }), /Only the dashboard/);
+  const [device] = await open(event);
+  assert.equal(device.main, true);
+  assert.equal(device.view, 'operations');
+  const board = windows.at(-1);
+  assert.equal(board.hash, 'here');
+  assert.equal(board.options.x, 0);
+  assert.equal(board.options.parent, main);
+  assert.ok(board.full && board.shown && board.options.modal);
+  assert.ok(board.options.webPreferences.sandbox && !board.options.webPreferences.nodeIntegration);
+  await open(event);
+  assert.equal(windows.length, 2);
+  assert.ok(board.focused);
+  screen.emit('display-metrics-changed');
+  assert.ok(!board.dead);
+  ipcMain.emit('screens:data', event, 'map', { points: [{}] });
+  ipcMain.emit('screens:data', event, 'here', { invalid: true });
+  ipcMain.emit('screens:data', { sender, senderFrame: {} }, 'operations', { invalid: true });
+  assert.equal(board.sent, undefined);
+  for (const payload of [{ active: [], free: 8 }, { alert: { title: 'New booking' } }]) {
+    ipcMain.emit('screens:data', event, 'operations', payload);
+    assert.deepEqual(board.sent, ['wall:data', payload]);
+  }
+  board.webContents.emit('before-input-event', {}, { key: 'Escape' });
+  assert.ok(board.dead && !main.dead);
+  assert.equal(handlers['screens:list'](event)[0].view, undefined);
+  await open(event);
+  set({});
+  assert.ok(windows.at(-1).dead);
+  await open(event);
+  sender.emit('did-start-loading');
+  assert.ok(windows.at(-1).dead);
+  await open(event);
+  main.destroy();
+  assert.ok(windows.at(-1).dead);
+  assert.deepEqual(handlers, {});
+});
+
+test('opening Live Operations here preserves any existing HDMI screens', async () => {
+  const { set, event, handlers, windows, ipcMain, screen, displays } = displayFixture();
+  set({ map: 1, operations: 2 });
+  await handlers['screens:here'](event);
+  const [, map, external, local] = windows;
+  const snapshot = { active: [{ id: 'MA-001' }] };
+  ipcMain.emit('screens:data', event, 'operations', snapshot);
+  assert.deepEqual(external.sent, local.sent);
+  assert.equal(map.sent, undefined);
+  displays.pop();
+  screen.emit('display-removed');
+  assert.ok(external.dead && !local.dead && !map.dead);
+  local.close();
+  assert.equal(handlers['screens:list'](event).find((d) => d.id === 1).view, 'map');
 });

@@ -181,7 +181,7 @@ function startConsole(helpers) {
   new ResizeObserver(preview).observe($('map-card'));
   $('card-manage').onclick = () => $('display-button').click();
   function displayStatus() {
-    const count = screens.filter((d) => !d.main && d.view).length + Number(pcLive());
+    const count = screens.filter((d) => d.view).length + Number(pcLive());
     $('display-button').textContent =
       remote.phase === 'confirm'
         ? 'Confirm PC'
@@ -269,9 +269,10 @@ function startConsole(helpers) {
     const external = list.filter((d) => !d.main);
     const count = external.filter((d) => d.view).length;
     displayStatus();
+    $('external-settings').hidden = !external.length;
     $('display-note').textContent = external.length
-      ? 'Choose a different screen for each view.'
-      : 'Connect screens and choose Extend in Windows.';
+      ? 'Choose separate external screens below. Press Esc to exit full screen.'
+      : 'Use this monitor without pairing. Press Esc to return to the dashboard.';
     ['map', 'operations'].forEach((key, i) => {
       const select = $('output-' + key);
       select.replaceChildren(new Option('Off', ''));
@@ -286,6 +287,21 @@ function startConsole(helpers) {
     publish();
     preview();
   }
+  async function openLocalOperations() {
+    if (!admin() || !api?.openLocalOperations) return;
+    panel.hidden = true;
+    hide();
+    try {
+      update(await api.openLocalOperations());
+    } catch (error) {
+      if (!admin()) return;
+      selectTab(false);
+      panel.hidden = false;
+      $('display-note').textContent = 'Could not open Live Operations. Please try again.';
+      console.error(error);
+    }
+  }
+  $('operations-here').onclick = $('operations-fullscreen').onclick = openLocalOperations;
   $('display-button').onclick = async () => {
     panel.hidden = !panel.hidden;
     if (!panel.hidden) {
@@ -364,6 +380,7 @@ function startConsole(helpers) {
       $('map-names').checked = false;
       $('map-privacy').textContent = 'Full screen · Personal names hidden';
       data = admin() ? makeBoardData(helpers) : null;
+      $('operations-here').hidden = $('operations-fullscreen').hidden = !admin() || !api?.openLocalOperations;
       $('people-box').hidden = !admin();
       $('screen-box').hidden = !admin() || !api?.listScreens;
       document.querySelectorAll('.list-find').forEach((el) => {

@@ -630,3 +630,18 @@ td span {
   border-color: #a27040;
   background: #443124;
 }
+
+#exit-here {
+  color: #aaf7ea;
+  background: #093243;
+  padding: 0.6em 1em;
+  font:
+    600 clamp(12px, 1.1vw, 20px) 'Segoe UI',
+    sans-serif;
+  border: 1px solid #28717c;
+  border-radius: 0.65em;
+  cursor: pointer;
+}
+#exit-here:hover {
+  background: #165364;
+}

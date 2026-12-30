@@ -93,6 +93,9 @@
                 <h2 class="text-xs font-bold tracking-widest text-gray-300 mt-1">Caregivers</h2>
             </div>
             <nav class="flex-1 py-6 overflow-y-auto custom-scrollbar">
+                <button id="operations-here" type="button" hidden title="Full screen on this PC">
+                    <i data-lucide="activity"></i> Live Operations <i data-lucide="maximize-2"></i>
+                </button>
                 <p class="px-6 pb-3 text-[10px] font-bold uppercase tracking-widest text-slate-500">Drag tabs to reorder</p>
                 <ul class="space-y-2 px-4 font-medium text-sm">
                     <li><button onclick="switchTab('overview')" id="tab-overview" class="w-full flex items-center p-3.5 rounded-xl bg-primary text-white transition"><i data-lucide="layout-dashboard" class="w-5 h-5 mr-3"></i>Dashboard</button></li>
@@ -152,7 +155,7 @@
                     <div id="display-panel" hidden>
                         <strong>Manage displays</strong>
                         <div id="pc-tabs" hidden>
-                            <button id="local-tab" aria-pressed="true">This laptop</button>
+                            <button id="local-tab" aria-pressed="true">This PC</button>
                             <button id="pc-tab" aria-pressed="false">Another PC</button>
                         </div>
                         <div id="pc-settings" hidden>
@@ -170,7 +173,9 @@
                             <small>Display only · No names or map locations. Your HDMI screens stay unchanged.</small>
                         </div>
                         <div id="local-settings">
+                        <button id="operations-fullscreen" hidden>Live Operations · Full screen here</button>
                         <p id="display-note"></p>
+                        <div id="external-settings">
                         <label>Live Map<select id="output-map"></select></label>
                         <label>Live Operations<select id="output-operations"></select></label>
                         <label><input id="map-names" type="checkbox"> Show staff names on map</label>
@@ -179,6 +184,7 @@
                         <button id="apply-displays">Apply displays</button>
                         <button id="reset-focus">Show all on map</button>
                         <button id="stop-displays">Stop local displays</button>
+                        </div>
                         </div>
                     </div>
                 </div>
