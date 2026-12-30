@@ -330,3 +330,170 @@ td span {
     opacity: 0;
   }
 }
+#staff-card,
+#start-tour,
+#wall-alert {
+  position: absolute;
+  z-index: 4;
+  color: #f2fbff;
+  background: linear-gradient(130deg, #0b2c42f7, #04111efc);
+  box-shadow: 0 20px 55px #0007;
+  border: 1px solid #41718c;
+  border-radius: 18px;
+  backdrop-filter: blur(16px);
+  font-family: 'Segoe UI', sans-serif;
+}
+#staff-card {
+  top: 18vh;
+  left: 2vw;
+  width: clamp(265px, 24vw, 460px);
+  max-height: 68vh;
+  overflow: auto;
+  padding: 1.6vw;
+  border-top: 3px solid var(--accent);
+  animation: slide-in 0.4s ease-out;
+}
+#staff-card small,
+#wall-alert small {
+  float: none;
+  font-size: clamp(11px, 0.95vw, 20px);
+  font-weight: 700;
+  color: var(--accent);
+  letter-spacing: 0.15em;
+}
+#staff-card h2 {
+  font-size: 2.1vw;
+  margin: 1.3vh 0;
+  overflow-wrap: anywhere;
+}
+#staff-card strong {
+  display: inline-block;
+  color: var(--accent);
+  font-size: 1.2vw;
+}
+#staff-card dl {
+  border-block: 1px solid #ffffff24;
+  padding: 2.4vh 0;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 1.9vh 1vw;
+  font-size: clamp(13px, 1.07vw, 22px);
+}
+#staff-card dt {
+  color: #a3becf;
+}
+#staff-card dd {
+  margin: 0;
+  text-align: right;
+  font-weight: 650;
+}
+#staff-card button,
+#start-tour {
+  cursor: pointer;
+  background: #113752;
+  border: 1px solid #ffffff24;
+  color: white;
+  font-size: clamp(13px, 1.1vw, 20px);
+  font-weight: 600;
+  border-radius: 9px;
+  padding: 0.9vh 0.85vw;
+}
+#staff-card button:hover,
+#start-tour:hover {
+  background: #1e526e;
+}
+#staff-actions {
+  display: flex;
+  gap: 8px;
+}
+#staff-card #close-staff {
+  position: absolute;
+  right: 1vw;
+  top: 1.6vh;
+  font-size: 1.6vw;
+  background: transparent;
+  border: none;
+}
+#pause-tour {
+  flex: 1;
+}
+#start-tour {
+  left: 2vw;
+  top: 14vh;
+}
+#wall-alert {
+  --accent: #4dffe2;
+  display: flex;
+  gap: 1.6vw;
+  align-items: center;
+  overflow: hidden;
+  border: 1px solid var(--accent);
+  animation: slide-in 0.35s ease-out;
+}
+#wall-alert.urgent {
+  --accent: #ffbf47;
+}
+#wall-alert h2 {
+  margin: 0.7vh 0;
+  font-size: 2vw;
+}
+#wall-alert p {
+  margin: 0;
+  color: #bcdaec;
+  font-size: 1.3vw;
+}
+#wall-symbol {
+  border-radius: 50%;
+  border: 2px solid;
+  color: var(--accent);
+  width: 4.5vw;
+  height: 4.5vw;
+  display: grid;
+  place-items: center;
+  font-size: 3vw;
+  font-weight: 800;
+  box-shadow: 0 0 2vw color-mix(in srgb, var(--accent) 30%, transparent);
+}
+#wall-alert:after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  height: 4px;
+  width: 100%;
+  background: var(--accent);
+  animation: drain 6s linear forwards;
+  transform-origin: left;
+}
+@keyframes drain {
+  to {
+    transform: scaleX(0);
+  }
+}
+@keyframes slide-in {
+  from {
+    opacity: 0;
+    transform: translateY(-15px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #wall-alert,
+  #staff-card,
+  #wall-alert:after {
+    animation: none;
+  }
+}
+/* Use the activity pane during an alert so the job totals remain visible. */
+#wall-alert {
+  top: auto;
+  bottom: 1.5vh;
+  right: 1.2vw;
+  width: 38.2vw;
+  min-height: 28vh;
+  background: radial-gradient(ellipse at left top, #173a4a, #031325 85%);
+  padding: 1.4vw;
+  gap: 1.2vw;
+}
+#wall-symbol {
+  flex: none;
+}

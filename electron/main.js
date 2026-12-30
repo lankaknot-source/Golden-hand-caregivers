@@ -293,6 +293,7 @@ function createWindow() {
     },
   });
   require("./displays").attachDisplays(mainWindow, require("electron"));
+  require("./native-alerts").attachAlerts(mainWindow, require("electron"), appIconPath());
   mainWindow.loadFile(path.join(__dirname, '..', 'index.html'));
   mainWindow.once('ready-to-show', () => mainWindow.show());
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
@@ -316,6 +317,7 @@ function createWindow() {
 }
 
 app.whenReady().then(() => {
+  if (process.platform === "win32") app.setAppUserModelId("com.goldenhand.admin");
   registerIpc();
   createWindow();
   updateManager.start();

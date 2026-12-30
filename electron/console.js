@@ -5,6 +5,7 @@ function startConsole(helpers) {
   let data,
     screens = [],
     focus,
+    selectionVersion = 0,
     selected = 0,
     timer,
     actions = [],
@@ -21,14 +22,19 @@ function startConsole(helpers) {
   function publish() {
     if (!admin() || !data || !api?.sendScreen || !screens.some((d) => d.view)) return;
     const alerts = $('badge-alerts');
-    const manual = (window.activeManualAssignmentsData || []).map((b) => ({ ...b, manual: true }));
+    const manual = Object.values(window.allManualAssignments || {})
+      .filter((b) => ['ACTIVE', 'COMPLETED'].includes(b.status))
+      .map((b) => ({ ...b, manual: true }));
     const snapshot = data.build(
       window.allUsersDataMap,
       [...(jobs || []), ...manual],
       window.liveLocationDataMap,
       focus,
       alerts.classList.contains('hidden') ? 0 : Number(alerts.textContent) || 0,
+      Date.now(),
+      $('map-names').checked,
     );
+    snapshot.map.selectionVersion = selectionVersion;
     for (const key of ['operations', 'map']) {
       if (connected(key))
         api.sendScreen(key, { ...snapshot[key], online: navigator.onLine, loading: jobs === null });
@@ -48,6 +54,7 @@ function startConsole(helpers) {
     const pos = data.coords(user, window.liveLocationDataMap);
     if (!pos) return false;
     if (!connected('map')) return false;
+    selectionVersion++;
     focus = id;
     publish();
     return true;
@@ -216,7 +223,15 @@ function startConsole(helpers) {
   }
   $('apply-displays').onclick = () => apply(false);
   $('stop-displays').onclick = () => apply(true);
+  $('map-names').onchange = () => {
+    $('map-privacy').textContent = $('map-names').checked
+      ? 'Staff names visible on map'
+      : 'Full screen · Personal names hidden';
+    $('map-preview').hidden = true;
+    publish();
+  };
   $('reset-focus').onclick = () => {
+    selectionVersion++;
     focus = null;
     publish();
   };
@@ -262,6 +277,8 @@ function startConsole(helpers) {
       panel.hidden = true;
       $('map-card').hidden = $('map-preview').hidden = true;
       $('map-preview').removeAttribute('src');
+      $('map-names').checked = false;
+      $('map-privacy').textContent = 'Full screen · Personal names hidden';
       data = admin() ? makeBoardData(helpers) : null;
       $('people-box').hidden = !admin();
       $('screen-box').hidden = !admin() || !api?.listScreens;

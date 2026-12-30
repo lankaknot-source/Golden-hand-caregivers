@@ -101,7 +101,7 @@
                     
                     <!-- WEB LEADS TAB -->
                     <li><button onclick="switchTab('webleads')" id="tab-webleads" class="w-full flex items-center p-3.5 rounded-xl text-gray-300 hover:bg-gray-800 hover:text-white transition relative"><i data-lucide="globe" class="w-5 h-5 mr-3"></i>Website Leads <span id="badge-webleads" class="absolute right-3 bg-blue-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-full hidden">0</span></button></li>
-                    <li><button onclick="switchTab('manualjobs')" id="tab-manualjobs" class="w-full flex items-center p-3.5 rounded-xl text-gray-300 hover:bg-gray-800 hover:text-white transition relative"><i data-lucide="user-round-cog" class="w-5 h-5 mr-3"></i>Manually Added Caregivers <span id="badge-manualjobs" class="absolute right-3 bg-red-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-full hidden">0</span></button></li>
+                    <li><button onclick="switchTab('manualjobs')" id="tab-manualjobs" class="w-full flex items-center p-3.5 rounded-xl text-gray-300 hover:bg-gray-800 hover:text-white transition relative"><i data-lucide="user-round-cog" class="w-5 h-5 mr-3"></i>Manual Jobs <span id="badge-manualjobs" class="absolute right-3 bg-red-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-full hidden">0</span></button></li>
 
                     <!-- NEW: WEBSITE CONTENT TAB -->
                     <li><button onclick="switchTab('webcontent')" id="tab-webcontent" class="w-full flex items-center p-3.5 rounded-xl text-gray-300 hover:bg-gray-800 hover:text-white transition"><i data-lucide="layout" class="w-5 h-5 mr-3"></i>Website Content</button></li>
@@ -145,11 +145,23 @@
                         <strong>Manage displays</strong><p id="display-note"></p>
                         <label>Live Map<select id="output-map"></select></label>
                         <label>Live Operations<select id="output-operations"></select></label>
-                        <p>Full screen · Names hidden · Esc to exit</p>
+                        <label><input id="map-names" type="checkbox"> Show staff names on map</label>
+                        <small>Only enable in a private room. Names stay hidden on Live Operations.</small>
+                        <p>Full screen · Esc to exit</p>
                         <button id="apply-displays">Apply displays</button>
                         <button id="reset-focus">Show all on map</button>
                         <button id="stop-displays">Stop both displays</button>
                     </div>
+                </div>
+                <div id="alert-center" hidden>
+                    <button id="alert-bell" title="Notifications and sound" aria-label="Notifications and sound"><i data-lucide="bell"></i><span id="alert-count" hidden></span></button>
+                    <div id="alert-panel" hidden>
+                        <div><strong>Notifications</strong><button id="alert-clear">Clear</button></div>
+                        <label for="alert-volume">Alert volume <b id="alert-level"></b></label>
+                        <div><input type="range" min="0" max="100" step="5" id="alert-volume"><button id="alert-test">Test job alert</button></div>
+                        <div id="alert-history"></div>
+                    </div>
+                    <div id="alert-toast" role="status" hidden></div>
                 </div>
                 <div class="text-sm font-bold text-gray-400" id="current-date">...</div>
             </header>
@@ -304,7 +316,7 @@
                         <img id="map-preview" alt="Live Map preview" hidden>
                         <p id="map-connection"></p>
                         <p id="ops-connection"></p>
-                        <small>Full screen · Personal names hidden</small>
+                        <small id="map-privacy">Full screen · Personal names hidden</small>
                         <button id="card-manage">Manage displays</button>
                     </div>
                     <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
@@ -319,7 +331,7 @@
                                     </div>
                                     <div id="manual-staff-picker-banner" class="hidden mb-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4">
                                         <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                                            <div><p class="font-black text-emerald-900">Select one caregiver or nurse</p><p class="text-xs font-medium text-emerald-700 mt-1">Clients are hidden while assigning this website booking.</p></div>
+                                            <div><p class="font-black text-emerald-900">Select one caregiver or nurse</p><p class="text-xs font-medium text-emerald-700 mt-1">Choose available staff, then enter the job details.</p></div>
                                             <div class="flex gap-2"><button onclick="cancelManualStaffSelection()" class="rounded-lg border border-gray-200 bg-white px-4 py-2 text-xs font-bold text-gray-600">Cancel</button><button onclick="continueManualStaffSelection()" id="manual-staff-continue" disabled class="rounded-lg bg-emerald-600 px-4 py-2 text-xs font-black text-white disabled:cursor-not-allowed disabled:opacity-40">Continue with selected</button></div>
                                         </div>
                                     </div>
@@ -407,6 +419,7 @@
                                 <h3 class="text-lg font-extrabold text-indigo-900">Manage Job Requests</h3>
                                 <p class="text-sm text-indigo-700 font-medium mt-1">View, track and cancel system bookings.</p>
                             </div>
+                            <button class="add-job" onclick="openManualAssignmentModal()">＋ Add job</button>
                             <button onclick="loadAllBookings()" class="text-sm bg-white hover:bg-indigo-100 px-4 py-2.5 rounded-lg text-indigo-700 font-bold border border-indigo-200 shadow-sm flex items-center transition"><i data-lucide="refresh-cw" class="w-4 h-4 mr-2"></i> Sync Bookings</button>
                         </div>
                         <div class="overflow-x-auto">
@@ -726,7 +739,8 @@
                             <div class="w-full">
                                 <h3 class="text-lg font-extrabold text-blue-900 flex items-center mb-3"><i data-lucide="globe" class="mr-2 w-5 h-5"></i> Website Inquiries & Bookings</h3>
                                 <div class="flex flex-wrap gap-2">
-                                    <button onclick="filterWebLeads('LOCAL_CLIENT')" id="btn-lead-local" class="px-4 py-2 rounded-lg text-xs font-bold bg-indigo-600 text-white shadow-md transition-all">Local Bookings</button>
+                                    <button onclick="filterWebLeads('ALL')" id="btn-lead-all" class="px-4 py-2 rounded-lg text-xs font-bold bg-indigo-600 text-white shadow-md transition-all">All · Newest first</button>
+                                    <button onclick="filterWebLeads('LOCAL_CLIENT')" id="btn-lead-local" class="px-4 py-2 rounded-lg text-xs font-bold bg-white border border-gray-300 text-gray-600">Local Bookings</button>
                                     <button onclick="filterWebLeads('TOURIST')" id="btn-lead-tourist" class="px-4 py-2 rounded-lg text-xs font-bold bg-white border border-gray-300 text-gray-600 hover:bg-gray-100 transition-all">Tourist Bookings</button>
                                     <button onclick="filterWebLeads('STAFF_APPLICATION')" id="btn-lead-staff" class="px-4 py-2 rounded-lg text-xs font-bold bg-white border border-gray-300 text-gray-600 hover:bg-gray-100 transition-all">Join Staff</button>
                                 </div>
@@ -757,8 +771,9 @@
                 <div id="section-manualjobs" class="hidden space-y-6">
                     <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
                         <div class="p-6 border-b border-emerald-100 bg-emerald-50 flex flex-col sm:flex-row justify-between gap-4 sm:items-center">
-                            <div><h3 class="text-lg font-extrabold text-emerald-900 flex items-center"><i data-lucide="user-round-cog" class="mr-2 w-5 h-5"></i>Manually Added Caregivers</h3><p class="text-sm text-emerald-700 mt-1 font-medium">Website bookings assigned by the administrator. Scheduled assignments become busy automatically.</p></div>
-                            <button onclick="loadManualAssignments()" class="text-sm bg-white hover:bg-emerald-100 px-4 py-2.5 rounded-lg text-emerald-700 font-bold border border-emerald-200 shadow-sm flex items-center"><i data-lucide="refresh-cw" class="w-4 h-4 mr-2"></i>Sync Assignments</button>
+                            <div><h3 class="text-lg font-extrabold text-emerald-900 flex items-center"><i data-lucide="user-round-cog" class="mr-2 w-5 h-5"></i>Manual Jobs</h3><p class="text-sm text-emerald-700 mt-1 font-medium">Add a job directly or assign a website booking. Check scheduled jobs when they are due.</p></div>
+                            <button class="add-job" onclick="openManualAssignmentModal()">＋ Add job</button>
+                            <button onclick="loadManualAssignments(true)" class="text-sm bg-white hover:bg-emerald-100 px-4 py-2.5 rounded-lg text-emerald-700 font-bold border border-emerald-200 shadow-sm flex items-center"><i data-lucide="refresh-cw" class="w-4 h-4 mr-2"></i>Sync Assignments</button>
                         </div>
                         <div class="overflow-x-auto"><table class="w-full text-left border-collapse"><thead><tr class="bg-white text-gray-400 text-xs uppercase tracking-widest border-b border-gray-100"><th class="p-5">Start time</th><th class="p-5">Client / Requirement</th><th class="p-5">Caregiver</th><th class="p-5 text-center">Status</th><th class="p-5 text-center">Action</th></tr></thead><tbody id="manual-jobs-table-body" class="divide-y divide-gray-50 bg-white text-sm"><tr><td colspan="5" class="p-8 text-center text-gray-500">Loading assignments...</td></tr></tbody></table></div>
                     </div>
@@ -766,9 +781,14 @@
 
                 <div id="manual-assignment-modal" class="fixed inset-0 z-[210] hidden items-center justify-center bg-slate-950/70 p-4 backdrop-blur-sm">
                     <div class="w-full max-w-xl rounded-3xl bg-white shadow-2xl overflow-hidden">
-                        <div class="bg-emerald-700 p-6 text-white flex justify-between items-center"><div><h3 class="font-black text-xl">Assign caregiver manually</h3><p class="text-emerald-100 text-xs mt-1">The caregiver becomes busy at the selected start time.</p></div><button onclick="closeManualAssignmentModal()" class="p-2 rounded-full hover:bg-white/10"><i data-lucide="x"></i></button></div>
+                        <div class="bg-emerald-700 p-6 text-white flex justify-between items-center"><div><h3 class="font-black text-xl">Assign caregiver manually</h3><p class="text-emerald-100 text-xs mt-1">Start now or schedule a job for later.</p></div><button onclick="closeManualAssignmentModal()" class="p-2 rounded-full hover:bg-white/10"><i data-lucide="x"></i></button></div>
                         <div class="p-6 space-y-4">
                             <input type="hidden" id="manual-lead-id">
+                            <div id="direct-fields" hidden>
+                                <label>Service required<input id="direct-service" placeholder="e.g. Overnight home care" maxlength="120"></label>
+                                <label>Contact number (optional)<input id="direct-phone" type="tel" maxlength="25"></label>
+                                <label>Address or district<input id="direct-address" maxlength="300"></label>
+                            </div>
                             <div><label class="block text-xs font-black text-gray-500 uppercase mb-2">Client name</label><input id="manual-client-name" class="w-full border border-gray-200 rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-emerald-500" required></div>
                             <div><label class="block text-xs font-black text-gray-500 uppercase mb-2">Selected caregiver / nurse</label><input type="hidden" id="manual-caregiver-id"><div id="manual-selected-caregiver" class="w-full rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 font-bold text-emerald-900"></div></div>
                             <div><label class="block text-xs font-black text-gray-500 uppercase mb-2">Job start date & time</label><input type="datetime-local" id="manual-start-at" class="w-full border border-gray-200 rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-emerald-500"></div>
@@ -1659,7 +1679,7 @@
             'finance': { title: 'Financial Summary', sub: 'Monthly revenue, expenses and net profit calculations.' },
             'investments': { title: 'Investor Management', sub: 'Review and approve investor portfolios and project funding.' },
             'webleads': { title: 'Website Inquiries', sub: 'Manage new leads and applications from the landing page.' },
-            'manualjobs': { title: 'Manually Added Caregivers', sub: 'Schedule, track, and end administrator-created caregiver assignments.' },
+            'manualjobs': { title: 'Manual Jobs', sub: 'Schedule, track, and end administrator-created caregiver assignments.' },
             'webcontent': { title: 'Website Content', sub: 'Manage website package prices and YouTube videos.' },
             'special': { title: 'Subscription Plans', sub: 'Create packages and assign premium caregivers.' }, 
             'leaves': { title: 'Staff Leave Requests', sub: 'Manage caregiver off-days and approvals.' }, 
@@ -1807,13 +1827,16 @@
 
     </script>
 
+    <script src="electron/alert-rules.js"></script>
+    <script src="electron/alert-center.js"></script>
+    <script src="electron/manual-jobs.js"></script>
     <script src="electron/board-data.js"></script>
     <script src="electron/console.js"></script>
     <!-- Firebase JS SDK -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
         import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
-        import { getFirestore, collection, collectionGroup, query, where, getDoc, getDocs, getDocsFromServer, doc, updateDoc, setDoc, deleteDoc, onSnapshot, arrayUnion, arrayRemove, writeBatch, serverTimestamp, Timestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+        import { getFirestore, collection, collectionGroup, query, where, getDoc, getDocs, getDocsFromServer, doc, updateDoc, setDoc, deleteDoc, onSnapshot, arrayUnion, arrayRemove, writeBatch, runTransaction, serverTimestamp, Timestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
         import { getDatabase, ref as databaseRef, onValue } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
 
         const firebaseConfig = {
@@ -1874,6 +1897,7 @@
         let usersUnsubscribe = null;
         let usersLoadTimer = null;
 
+        const alertsCenter = createAlertCenter(onSnapshot);
         const screens = startConsole({isNurseProfile, getUserDistrict, isApprovedStaff: u => window.isApprovedStaff(u)});
         onAuthStateChanged(auth, async (user) => {
             if (user) {
@@ -1909,6 +1933,7 @@
                 document.getElementById('admin-email-display').innerText = user.email;
                 applyDashboardAccess();
                 screens.session();
+                alertsCenter.session();
 
                 if (window.currentAdminAccess.role === 'SUPER_ADMIN') {
                     loadDashboardStats();
@@ -1921,6 +1946,8 @@
                     loadSettings();
                     loadWebContent();
                     loadWebLeads();
+                    signedInAt=Date.now();
+                    notifiedJobs.clear();
                     loadManualAssignments();
                     startLiveMapTracking();
                     listenForAlerts();
@@ -1935,6 +1962,13 @@
                 stopAnnouncementList();
                 window.currentAdminAccess = null;
                 screens.session();
+                alertsCenter.session();
+                window.allManualAssignments={};
+                window.activeManualAssignmentsData=[];
+                window.allLeadsMap={};
+                closeManualAssignmentModal();
+                document.getElementById('manual-jobs-table-body').replaceChildren();
+                document.getElementById('webleads-table-body').replaceChildren();
                 loginScreen.classList.remove('hidden');
                 dashboardScreen.classList.add('hidden');
             }
@@ -2298,7 +2332,7 @@
         }
         async function loadDashboardStats() {
             onSnapshot(collection(db, "users"), (snapshot) => { document.getElementById('stat-users').innerText = snapshot.size; });
-            onSnapshot(query(collection(db, "users"), where("kycStatus", "==", "PENDING")), (snapshot) => { 
+            alertsCenter.listen('kyc', query(collection(db, "users"), where("kycStatus", "==", "PENDING")), (snapshot) => {
                 let pendingCount = 0;
                 snapshot.forEach(doc => { const u = doc.data(); if(['CLIENT', 'CAREGIVER', 'NURSE'].includes(u.role)) pendingCount++; });
                 document.getElementById('stat-pending').innerText = pendingCount;
@@ -3092,7 +3126,7 @@ window.webPackages = {
         /* --- BOOKINGS & PLANS --- */
         window.loadAllBookings = async function() {
             bookingsTableBody.innerHTML = `<tr><td colspan="5" class="p-8 text-center text-gray-400 italic">Loading bookings data...</td></tr>`;
-            onSnapshot(collection(db, "bookings"), async (snapshot) => {
+            alertsCenter.listen('bookings', collection(db, "bookings"), async (snapshot) => {
                 window.allBookingsMap = {};
                 if (snapshot.empty) { screens.bookings([]); bookingsTableBody.innerHTML = `<tr><td colspan="5" class="p-8 text-center text-gray-500 font-medium">No job requests found.</td></tr>`; renderOperations([]); return; }
                 let rows = '';
@@ -3158,7 +3192,7 @@ window.webPackages = {
         window.loadSubscriptionPlans = async function() {
             const tbody = document.getElementById('special-table-body');
             tbody.innerHTML = `<tr><td colspan="4" class="p-8 text-center text-gray-400 italic">Loading plans...</td></tr>`;
-            onSnapshot(collection(db, "subscription_plans"), (snapshot) => {
+            alertsCenter.listen('plans', collection(db, "subscription_plans"), (snapshot) => {
                 const badge = document.getElementById('badge-special');
                 if(snapshot.size > 0) { badge.innerText = snapshot.size; badge.classList.remove('hidden'); } else { badge.classList.add('hidden'); }
                 if (snapshot.empty) { tbody.innerHTML = `<tr><td colspan="4" class="p-12 text-center text-gray-500 font-medium">No active packages.</td></tr>`; return; }
@@ -3174,7 +3208,7 @@ window.webPackages = {
         window.loadLeaveRequests = async function() {
             const tbody = document.getElementById('leaves-table-body');
             if(!tbody) return;
-            onSnapshot(collection(db, "leave_requests"), (snapshot) => {
+            alertsCenter.listen('leave', collection(db, "leave_requests"), (snapshot) => {
                 let pendingCount = 0; let rows = '';
                 if (snapshot.empty) { tbody.innerHTML = `<tr><td colspan="5" class="p-12 text-center text-gray-500 font-medium">No leave requests found.</td></tr>`; document.getElementById('badge-leaves').classList.add('hidden'); return; }
                 const docs = snapshot.docs.map(d => ({id: d.id, ...d.data()})).sort((a,b) => b.requestedAt - a.requestedAt);
@@ -4873,7 +4907,7 @@ window.webPackages = {
             if (tabName === 'promotions') { loadPromotionData(); }
             if (tabName === 'finance') { setTimeout(() => { initFinanceDatePicker(); }, 100); }
             if (tabName === 'investments') { loadInvestments(); }
-            if (tabName === 'webleads') { loadWebLeads(); }
+            if (tabName === 'webleads') { if (alertsCenter.watching('leads')) renderWebLeadsTable(); else loadWebLeads(); }
             if (tabName === 'manualjobs') { loadManualAssignments(); }
             if (tabName === 'webcontent') { loadWebContent(); }
             if (tabName === 'communications') {
@@ -4907,7 +4941,7 @@ window.webPackages = {
         }
 
         function listenForAlerts() {
-            onSnapshot(collection(db, "alerts"), async (snapshot) => {
+            alertsCenter.listen('alerts', collection(db, "alerts"), async (snapshot) => {
                 let currentAwayCount = 0; const rawIncidents = [];
                 for (const d of snapshot.docs) { const alertData = d.data(); if(alertData.message && (alertData.message.includes("50") || alertData.message.includes("Geofence"))) { rawIncidents.push(alertData); } }
                 const alertsByBooking = {};
@@ -4985,12 +5019,13 @@ window.webPackages = {
         });
 
         /* 🌟 1. WEBSITE LEADS CATEGORIZATION & RENDERING LOGIC */
-        window.currentLeadFilter = 'LOCAL_CLIENT'; // Default filter
+        window.currentLeadFilter = 'ALL'; // Default filter
 
         window.filterWebLeads = function(type) {
             window.currentLeadFilter = type;
             
             // UI Button Highlighting
+            document.getElementById('btn-lead-all').className = 'px-4 py-2 rounded-lg text-xs font-bold '+(type==='ALL'?'bg-indigo-600 text-white shadow-md':'bg-white border border-gray-300 text-gray-600');
             document.getElementById('btn-lead-local').className = type === 'LOCAL_CLIENT' ? "px-4 py-2 rounded-lg text-xs font-bold bg-indigo-600 text-white shadow-md transition-all" : "px-4 py-2 rounded-lg text-xs font-bold bg-white border border-gray-300 text-gray-600 hover:bg-gray-100 transition-all";
             document.getElementById('btn-lead-tourist').className = type === 'TOURIST' ? "px-4 py-2 rounded-lg text-xs font-bold bg-indigo-600 text-white shadow-md transition-all" : "px-4 py-2 rounded-lg text-xs font-bold bg-white border border-gray-300 text-gray-600 hover:bg-gray-100 transition-all";
             document.getElementById('btn-lead-staff').className = type === 'STAFF_APPLICATION' ? "px-4 py-2 rounded-lg text-xs font-bold bg-indigo-600 text-white shadow-md transition-all" : "px-4 py-2 rounded-lg text-xs font-bold bg-white border border-gray-300 text-gray-600 hover:bg-gray-100 transition-all";
@@ -5004,17 +5039,17 @@ window.webPackages = {
             let newCount = 0;
             let displayCount = 0;
 
-            const sortedLeads = Object.values(window.allLeadsMap).sort((a,b) => b.timestamp - a.timestamp);
+            const sortedLeads = Object.values(window.allLeadsMap).sort(newestFirst);
 
-            sortedLeads.forEach(lead => {
-                // Filter logic
-                if (lead.type !== window.currentLeadFilter && !(lead.type === 'CLIENT' && window.currentLeadFilter === 'LOCAL_CLIENT')) return;
-                
+            sortedLeads.forEach(raw => {
+                if (raw.status === 'NEW' || !raw.status) newCount++;
+                const type = ({CLIENT:'LOCAL_CLIENT',STAFF:'STAFF_APPLICATION'})[raw.type] || raw.type;
+                if (window.currentLeadFilter !== 'ALL' && type !== window.currentLeadFilter) return;
                 displayCount++;
-                if (lead.status === 'NEW' || !lead.status) newCount++;
-                
-                const dateStr = new Date(lead.timestamp).toLocaleDateString() + ' ' + new Date(lead.timestamp).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
-                
+                const submitted=leadMillis(raw);
+                const dateStr = submitted ? new Date(submitted).toLocaleString('en-GB',{timeZone:'Asia/Colombo',dateStyle:'medium',timeStyle:'short'}) : 'Date unavailable';
+                const lead = Object.fromEntries(Object.entries(raw).map(([k,v])=>[k,typeof v==='string'?escapeOps(v):v]));
+                const actionId = encodeURIComponent(raw.id).replace(/'/g,'%27');
                 let typeBadge = '';
                 let reqInfo = '';
                 let statusBadge = '';
@@ -5032,12 +5067,15 @@ window.webPackages = {
                         ${!isLocal ? `<div class="text-xs text-blue-600 font-bold mt-1"><i data-lucide="message-circle" class="w-3 h-3 inline"></i> WA: ${lead.whatsapp || 'N/A'}</div>` : ''}
                     `;
 
-                    if (lead.status === 'APPROVED') {
+                    if (lead.status === 'ASSIGNED') {
+                        statusBadge = '<span class="text-green-700 font-bold text-xs">ASSIGNED</span>';
+                        actionBtn = `<button class="text-xs font-bold text-green-700" onclick="switchTab('manualjobs')">View jobs</button>`;
+                    } else if (lead.status === 'APPROVED') {
                         statusBadge = `<span class="bg-green-100 text-green-800 text-[10px] px-2.5 py-1 uppercase tracking-widest rounded-md font-black border border-green-200">APPROVED</span>`;
                         actionBtn = `<span class="text-xs font-bold text-gray-400">Notified</span>`;
                     } else {
                         statusBadge = `<span class="bg-yellow-50 text-yellow-700 text-[10px] px-2.5 py-1 uppercase tracking-widest rounded-md font-bold border border-yellow-200 animate-pulse">PENDING</span>`;
-                        actionBtn = `<button onclick="approveLeadBooking('${lead.id}')" class="text-white bg-green-600 hover:bg-green-700 px-3 py-1.5 rounded-lg text-xs font-bold transition shadow-md w-full mb-1 flex items-center justify-center"><i data-lucide="check-circle" class="w-3.5 h-3.5 inline mr-1"></i> Approve</button>`;
+                        actionBtn = `<button onclick="approveLeadBooking(decodeURIComponent('${actionId}'))" class="text-white bg-green-600 hover:bg-green-700 px-3 py-1.5 rounded-lg text-xs font-bold transition shadow-md w-full mb-1 flex items-center justify-center"><i data-lucide="check-circle" class="w-3.5 h-3.5 inline mr-1"></i> Approve</button>`;
                     }
 
                 // ---------- JOIN STAFF APPLICATIONS ----------
@@ -5054,12 +5092,12 @@ window.webPackages = {
                         statusBadge = `<span class="bg-blue-100 text-blue-800 text-xs px-2 py-1 rounded-lg border border-blue-200 font-bold uppercase tracking-widest">SCHEDULED</span><br>
                                        <span class="text-[10px] text-gray-600 font-black mt-1.5 inline-block"><i data-lucide="clock" class="w-3 h-3 inline mr-1 text-gray-400"></i>${meetingTime}</span>`;
                         
-                        actionBtn = `<button onclick="startScheduledLeadCall('${lead.name}', '${lead.kycMeetingUrl}')" class="text-white bg-red-600 hover:bg-red-700 px-3 py-1.5 rounded-lg text-xs font-bold transition shadow-md flex items-center w-full justify-center mb-1"><i data-lucide="video" class="w-3.5 h-3.5 mr-1"></i> Start Call</button>
-                                     <button onclick="markLeadContacted('${lead.id}')" class="text-blue-600 hover:text-white hover:bg-blue-600 px-3 py-1.5 rounded-lg text-[10px] font-bold border border-blue-200 transition shadow-sm w-full"><i data-lucide="check" class="w-3 h-3 inline"></i> Done</button>`;
+                        actionBtn = `<button onclick="openStaffLead('${actionId}', true)" class="text-white bg-red-600 hover:bg-red-700 px-3 py-1.5 rounded-lg text-xs font-bold transition shadow-md flex items-center w-full justify-center mb-1"><i data-lucide="video" class="w-3.5 h-3.5 mr-1"></i> Start Call</button>
+                                     <button onclick="markLeadContacted(decodeURIComponent('${actionId}'))" class="text-blue-600 hover:text-white hover:bg-blue-600 px-3 py-1.5 rounded-lg text-[10px] font-bold border border-blue-200 transition shadow-sm w-full"><i data-lucide="check" class="w-3 h-3 inline"></i> Done</button>`;
                     } else if (lead.status === 'NEW' || !lead.status) {
                         statusBadge = `<span class="bg-yellow-50 text-yellow-700 text-[10px] px-2.5 py-1 uppercase tracking-widest rounded-md font-bold border border-yellow-200 animate-pulse">NEW</span>`;
-                        actionBtn = `<button onclick="openLeadScheduleModal('${lead.id}', '${lead.phone}', '${lead.name}')" class="text-green-700 hover:text-white hover:bg-green-600 px-3 py-1.5 rounded-lg text-xs font-bold border border-green-300 transition shadow-sm w-full mb-1"><i data-lucide="calendar-plus" class="w-3.5 h-3.5 inline mr-1"></i> Schedule</button>
-                                     <button onclick="markLeadContacted('${lead.id}')" class="text-blue-600 hover:text-white hover:bg-blue-600 px-3 py-1.5 rounded-lg text-[10px] font-bold border border-blue-200 transition shadow-sm w-full"><i data-lucide="check" class="w-3 h-3 inline"></i> Contacted</button>`;
+                        actionBtn = `<button onclick="openStaffLead('${actionId}', false)" class="text-green-700 hover:text-white hover:bg-green-600 px-3 py-1.5 rounded-lg text-xs font-bold border border-green-300 transition shadow-sm w-full mb-1"><i data-lucide="calendar-plus" class="w-3.5 h-3.5 inline mr-1"></i> Schedule</button>
+                                     <button onclick="markLeadContacted(decodeURIComponent('${actionId}'))" class="text-blue-600 hover:text-white hover:bg-blue-600 px-3 py-1.5 rounded-lg text-[10px] font-bold border border-blue-200 transition shadow-sm w-full"><i data-lucide="check" class="w-3 h-3 inline"></i> Contacted</button>`;
                     } else {
                         statusBadge = `<span class="bg-gray-100 text-gray-500 text-[10px] px-2.5 py-1 uppercase tracking-widest rounded-md font-bold border border-gray-200">${lead.status}</span>`;
                         actionBtn = `<span class="text-xs font-bold text-gray-400">Processed</span>`;
@@ -5074,7 +5112,7 @@ window.webPackages = {
                         <td class="p-5 text-center align-middle">${statusBadge}</td>
                         <td class="p-5 text-center whitespace-nowrap align-middle">
                             ${actionBtn}
-                            <div class="mt-1"><button onclick="deleteLead('${lead.id}')" class="text-red-500 hover:text-white hover:bg-red-500 p-1 rounded-lg text-[10px] font-bold border border-red-200 transition shadow-sm w-full"><i data-lucide="trash" class="w-3 h-3 inline"></i> Delete</button></div>
+                            <div class="mt-1"><button onclick="deleteLead(decodeURIComponent('${actionId}'))" class="text-red-500 hover:text-white hover:bg-red-500 p-1 rounded-lg text-[10px] font-bold border border-red-200 transition shadow-sm w-full"><i data-lucide="trash" class="w-3 h-3 inline"></i> Delete</button></div>
                         </td>
                     </tr>
                 `;
@@ -5093,12 +5131,22 @@ window.webPackages = {
             renderDashboardCalendar(); // Update dashboard calendar based on updated data
         };
 
+        window.openStaffLead = function(key,scheduled) {
+            const lead = window.allLeadsMap[decodeURIComponent(key)];
+            if(!lead) return;
+            if(scheduled) {
+                if(!/^https:\/\/meet\.jit\.si\/[a-zA-Z0-9_-]+$/.test(lead.kycMeetingUrl)) return showToast('Meeting link unavailable.', 'error');
+                return window.open(lead.kycMeetingUrl,'_blank','noopener,noreferrer');
+            }
+            window.openLeadScheduleModal(lead.id, lead.phone, lead.name);
+        };
+
         window.loadWebLeads = function() {
             document.getElementById('webleads-table-body').innerHTML = `<tr><td colspan="5" class="p-8 text-center text-gray-400 italic">Loading leads...</td></tr>`;
-            onSnapshot(collection(db, "website_leads"), (snapshot) => {
+            alertsCenter.listen('leads', collection(db, "website_leads"), (snapshot) => {
                 window.allLeadsMap = {};
                 if (!snapshot.empty) {
-                    snapshot.docs.forEach(d => { window.allLeadsMap[d.id] = {id: d.id, ...d.data()}; });
+                    snapshot.docs.forEach(d => { window.allLeadsMap[d.id] = {...d.data(),id: d.id}; });
                 }
                 window.renderWebLeadsTable();
             });
@@ -5111,12 +5159,15 @@ window.webPackages = {
             openManualAssignmentModal(leadId);
         };
 
-        window.openManualAssignmentModal = function(leadId) {
-            const lead = window.allLeadsMap[leadId];
-            if (!lead) return showToast('Website booking is unavailable.', 'error');
-            const available = Object.values(window.allUsersDataMap || {}).filter(user => ['CAREGIVER', 'NURSE'].includes(user.role) && isApprovedStaff(user) && !user.isBusy);
+        window.openManualAssignmentModal = function(leadId='') {
+            if (window.currentAdminAccess?.role!=='SUPER_ADMIN') return;
+            if (leadId && !window.allLeadsMap[leadId]) return showToast('Website booking is unavailable.', 'error');
+            const available = Object.values(window.allUsersDataMap || {}).filter(user => ['CAREGIVER', 'NURSE'].includes(user.role) && isApprovedStaff(user) && !user.deleted && !user.isBusy);
             if (!available.length) return showToast('No verified free caregiver is available.', 'error');
             window.manualSelectionLeadId = leadId;
+            filterGender('ALL');
+            const field=document.querySelector('#section-users .list-find');
+            if(field){field.value='';field.oninput();}
             window.manualSelectedStaffId = null;
             window.manualStaffSelectionMode = true;
             document.getElementById('manual-staff-picker-banner').classList.remove('hidden');
@@ -5138,6 +5189,7 @@ window.webPackages = {
         };
 
         window.cancelManualStaffSelection = function() {
+            const tab = window.manualSelectionLeadId?'webleads':'manualjobs';
             window.manualStaffSelectionMode = false;
             window.manualSelectedStaffId = null;
             window.manualSelectionLeadId = null;
@@ -5145,26 +5197,33 @@ window.webPackages = {
             document.getElementById('manual-staff-select-heading').classList.add('hidden');
             document.getElementById('btn-filter-client').classList.remove('hidden');
             filterUsers('CAREGIVER');
-            switchTab('webleads');
+            switchTab(tab);
         };
 
         window.continueManualStaffSelection = function() {
             const leadId = window.manualSelectionLeadId;
             const caregiver = window.allUsersDataMap[window.manualSelectedStaffId];
-            const lead = window.allLeadsMap[leadId];
+            const lead = leadId ? window.allLeadsMap[leadId] : {};
             if (!lead || !caregiver || caregiver.isBusy || !isApprovedStaff(caregiver)) return showToast('Select an available KYC-approved caregiver or nurse.', 'error');
             window.manualStaffSelectionMode = false;
             document.getElementById('manual-staff-picker-banner').classList.add('hidden');
             document.getElementById('manual-staff-select-heading').classList.add('hidden');
             document.getElementById('btn-filter-client').classList.remove('hidden');
+            filterUsers('CAREGIVER');
+            switchTab(leadId?'webleads':'manualjobs');
             document.getElementById('manual-lead-id').value = leadId;
+            document.getElementById('direct-fields').hidden = !!leadId;
+            document.querySelectorAll('#direct-fields input').forEach(input=>input.value='');
+            document.getElementById('manual-save-button').textContent=leadId?'Assign & Open WhatsApp':'Save job';
             document.getElementById('manual-client-name').value = lead.name || '';
             document.getElementById('manual-caregiver-id').value = caregiver.id;
             document.getElementById('manual-selected-caregiver').innerHTML = `${escapeOps(caregiver.name || 'Caregiver')} <span class="ml-2 rounded-full bg-white px-2 py-1 text-[10px] uppercase text-emerald-700">${caregiver.role === 'NURSE' ? 'Nurse' : 'Caregiver'}</span>`;
-            const start = lead.startDate ? `${lead.startDate}T${lead.startTime || '09:00'}` : new Date(Date.now() + 5 * 60 * 1000).toISOString().slice(0,16);
+            const start = lead.startDate ? `${lead.startDate}T${lead.startTime || '09:00'}` : localJobTime(new Date());
             document.getElementById('manual-start-at').value = start;
             document.getElementById('manual-assignment-summary').innerHTML = `<strong>${escapeOps(lead.service || 'Care service')}</strong><br>${escapeOps(lead.address || 'Address not provided')}<br><span class="text-xs">Only the caregiver name, role, service, and start time will be included in WhatsApp. Contact details will not be shared.</span>`;
+            if(!leadId) document.getElementById('manual-assignment-summary').textContent='Future jobs are scheduled. Start them from Manual Jobs when due. No message will be sent.';
             const modal = document.getElementById('manual-assignment-modal');
+            modal.firstElementChild.scrollTop=0;
             modal.classList.remove('hidden'); modal.classList.add('flex'); lucide.createIcons();
         };
 
@@ -5175,18 +5234,24 @@ window.webPackages = {
 
         window.saveManualAssignment = async function() {
             const leadId = document.getElementById('manual-lead-id').value;
-            const lead = window.allLeadsMap[leadId];
+            if(!auth.currentUser || window.currentAdminAccess?.role!=='SUPER_ADMIN' || document.getElementById('manual-save-button').disabled) return;
+            const lead = leadId ? window.allLeadsMap[leadId] : {
+                service:document.getElementById('direct-service').value.trim(),
+                address:document.getElementById('direct-address').value.trim(),
+                phone:document.getElementById('direct-phone').value.trim()
+            };
+            if(!leadId && (!lead.service || !lead.address)) return showToast('Enter the service and address or district.', 'error');
             const caregiverId = document.getElementById('manual-caregiver-id').value;
             const caregiver = window.allUsersDataMap[caregiverId];
             const clientName = document.getElementById('manual-client-name').value.trim();
             const startAt = new Date(document.getElementById('manual-start-at').value).getTime();
             if (!lead || !caregiver || !clientName || !Number.isFinite(startAt)) return showToast('Complete the client, caregiver, and start time fields.', 'error');
-            if (caregiver.isBusy) return showToast('That caregiver is no longer available.', 'error');
-            const assignmentId = `manual_${Date.now()}_${caregiverId}`;
+            if (caregiver.isBusy || activeBookingsData.some(job=>job.caregiverId===caregiverId)) return showToast('That caregiver is no longer available.', 'error');
+            const assignmentId = doc(collection(db,'manual_assignments')).id;
             const now = Date.now();
             const activeNow = startAt <= now;
             const assignment = {
-                id: assignmentId, source: 'WEBSITE_LEAD', leadId, caregiverId,
+                id: assignmentId, source: leadId?'WEBSITE_LEAD':'ADMIN', leadId, caregiverId,
                 caregiverName: caregiver.name || 'Caregiver', caregiverRole: caregiver.role || 'CAREGIVER',
                 clientName, clientPhone: lead.whatsapp || lead.phone || '', service: lead.service || 'Care service',
                 address: lead.address || '', startAt, status: activeNow ? 'ACTIVE' : 'SCHEDULED',
@@ -5194,12 +5259,9 @@ window.webPackages = {
             };
             const button = document.getElementById('manual-save-button'); button.disabled = true; button.textContent = 'Saving...';
             try {
-                const batch = writeBatch(db);
-                batch.set(doc(db, 'manual_assignments', assignmentId), assignment);
-                batch.update(doc(db, 'website_leads', leadId), { status: 'ASSIGNED', manualAssignmentId: assignmentId, assignedCaregiverId: caregiverId, assignedAt: now });
-                if (activeNow) batch.update(doc(db, 'users', caregiverId), { isBusy: true, manualAssignmentActive: true, manualAssignmentId: assignmentId, manualClientName: clientName, manualBusySince: startAt });
-                await batch.commit();
+                await jobChange('create',assignment);
                 closeManualAssignmentModal();
+                if(!leadId) return showToast(activeNow?'Job started.':'Job scheduled.', 'success');
                 const phone = String(lead.whatsapp || lead.phone || '').replace(/[^0-9]/g, '').replace(/^0/, '94');
                 const message = `Hello ${clientName}, 🌟\n\nYour Golden Hand booking has been assigned.\n\n*Caregiver:* ${caregiver.name || 'Assigned caregiver'}\n*Role:* ${caregiver.role === 'NURSE' ? 'Nurse' : 'Caregiver'}\n*Service:* ${lead.service || 'Care service'}\n*Start:* ${new Date(startAt).toLocaleString()}\n\nThe caregiver will report for duty at the agreed time. For privacy, personal contact details are not shared.\n\n*Golden Hand Caregivers Team*`;
                 showToast('Caregiver assigned. Opening WhatsApp...', 'success');
@@ -5208,19 +5270,38 @@ window.webPackages = {
             } catch (error) {
                 console.error(error); showToast(`Could not create assignment: ${error.message}`, 'error');
             } finally {
-                button.disabled = false; button.textContent = 'Assign & Open WhatsApp';
+                button.disabled = false; button.textContent = leadId?'Assign & Open WhatsApp':'Save job';
             }
         };
 
-        window.loadManualAssignments = function() {
+        const jobChange = createJobWriter({runTransaction,doc,db, isApprovedStaff:u=>window.isApprovedStaff(u),adminId:()=>window.currentAdminAccess?.role==='SUPER_ADMIN' && auth.currentUser?.uid});
+        window.startManualJob=async function(id) {
+            try {
+                const job=window.allManualAssignments[id];
+                if (activeBookingsData.some(b=>b.caregiverId===job?.caregiverId)) throw Error('That caregiver is already assigned.');
+                await jobChange('start',job);
+                showToast('Job started.', 'success');
+            } catch(error) { showToast(error.message,'error'); }
+        };
+        const notifiedJobs=new Set();
+        let signedInAt=Date.now();
+        function checkScheduledJobs(){
+            if(window.currentAdminAccess?.role!=='SUPER_ADMIN')return;
+            for (const item of Object.values(window.allManualAssignments)) {
+                if(item.status!=='SCHEDULED'||!(item.startAt>=signedInAt)||item.startAt>Date.now()||notifiedJobs.has(item.id))continue;
+                notifiedJobs.add(item.id);
+                alertsCenter.enqueue('due');
+            }
+        }
+        setInterval(checkScheduledJobs,30000);
+        window.loadManualAssignments = function(force=false) {
             const body = document.getElementById('manual-jobs-table-body'); if (!body) return;
-            if (window.manualAssignmentsListening) { renderManualAssignments(); return; }
-            window.manualAssignmentsListening = true;
-            onSnapshot(collection(db, 'manual_assignments'), snapshot => {
+            if (!force && alertsCenter.watching('manual')) { renderManualAssignments(); return; }
+            alertsCenter.listen('manual', collection(db, 'manual_assignments'), snapshot => {
                 window.allManualAssignments = {};
-                snapshot.forEach(item => window.allManualAssignments[item.id] = { id: item.id, ...item.data() });
+                snapshot.forEach(item => window.allManualAssignments[item.id] = { ...item.data(), id:item.id });
                 window.activeManualAssignmentsData = Object.values(window.allManualAssignments).filter(item => item.status === 'ACTIVE');
-                renderManualAssignments(); updateMapConnections();
+                renderManualAssignments(); updateMapConnections(); checkScheduledJobs();
             }, error => {
                 console.error(error); body.innerHTML = `<tr><td colspan="5" class="p-8 text-center text-red-500">Could not load manual assignments.</td></tr>`;
             });
@@ -5231,9 +5312,10 @@ window.webPackages = {
             const items = Object.values(window.allManualAssignments || {}).sort((a,b) => (b.startAt || 0) - (a.startAt || 0));
             body.innerHTML = items.length ? items.map(item => {
                 const active = item.status === 'ACTIVE'; const scheduled = item.status === 'SCHEDULED';
+                const jobKey = encodeURIComponent(item.id).replace(/'/g,'%27');
                 const badge = active ? 'bg-red-100 text-red-700' : scheduled ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-emerald-700';
-                return `<tr class="hover:bg-emerald-50/40"><td class="p-5 font-bold text-slate-700">${new Date(item.startAt).toLocaleString()}</td><td class="p-5"><div class="font-black text-slate-900">${escapeOps(item.clientName || 'Client')}</div><div class="text-xs text-slate-500">${escapeOps(item.service || 'Care service')}</div></td><td class="p-5 font-bold text-slate-800">${escapeOps(item.caregiverName || 'Caregiver')}</td><td class="p-5 text-center"><span class="${badge} px-3 py-1 rounded-full text-[10px] font-black">${escapeOps(item.status || 'SCHEDULED')}</span></td><td class="p-5 text-center">${active || scheduled ? `<button onclick="endManualAssignment('${item.id}')" class="px-3 py-2 rounded-lg bg-red-600 text-white text-xs font-black hover:bg-red-700">End manual job</button>` : '<span class="text-xs text-slate-400">Ended</span>'}</td></tr>`;
-            }).join('') : '<tr><td colspan="5" class="p-10 text-center text-gray-400">No manual caregiver assignments yet. Use Approve in Website Leads to create one.</td></tr>';
+                return `<tr class="hover:bg-emerald-50/40"><td class="p-5 font-bold text-slate-700">${new Date(item.startAt).toLocaleString()}</td><td class="p-5"><div class="font-black text-slate-900">${escapeOps(item.clientName || 'Client')}</div><div class="text-xs text-slate-500">${escapeOps(item.service || 'Care service')}</div><div class="text-xs text-slate-500 mt-1">${escapeOps(item.address || '')} ${escapeOps(item.clientPhone || '')}</div></td><td class="p-5 font-bold text-slate-800">${escapeOps(item.caregiverName || 'Caregiver')}</td><td class="p-5 text-center"><span class="${badge} px-3 py-1 rounded-full text-[10px] font-black">${escapeOps(item.status || 'SCHEDULED')}</span></td><td class="p-5 text-center">${scheduled?`<button class="add-job" onclick="startManualJob(decodeURIComponent('${jobKey}'))">Start job</button>`:''}${active || scheduled ? `<button onclick="endManualAssignment(decodeURIComponent('${jobKey}'))" class="px-3 py-2 rounded-lg bg-red-600 text-white text-xs font-black hover:bg-red-700">End manual job</button>` : '<span class="text-xs text-slate-400">Ended</span>'}</td></tr>`;
+            }).join('') : '<tr><td colspan="5" class="p-10 text-center text-gray-400">Use Add job or approve a website lead to create an assignment.</td></tr>';
             const activeCount = items.filter(item => item.status === 'ACTIVE' || item.status === 'SCHEDULED').length;
             const badge = document.getElementById('badge-manualjobs'); badge.textContent = activeCount; badge.classList.toggle('hidden', activeCount === 0); lucide.createIcons();
         }
@@ -5242,17 +5324,14 @@ window.webPackages = {
             const assignment = window.allManualAssignments[assignmentId]; if (!assignment) return;
             showAppModal({
                 title: 'End manual job?', icon: 'square', iconColor: 'danger',
-                message: `End <strong>${escapeOps(assignment.caregiverName)}</strong>'s assignment for ${escapeOps(assignment.clientName)} and mark the caregiver free?`,
+                message: `End <strong>${escapeOps(assignment.caregiverName)}</strong>'s assignment for ${escapeOps(assignment.clientName)} and close this job?`,
                 buttons: [
                     { text: 'Cancel', style: 'gray', onClick: closeAppModal },
                     { text: 'End Job', style: 'danger', onClick: async () => {
                         closeAppModal();
                         try {
-                            const batch = writeBatch(db);
-                            batch.update(doc(db, 'manual_assignments', assignmentId), { status: 'COMPLETED', endedAt: Date.now(), endedBy: auth.currentUser?.uid || 'admin' });
-                            const user = window.allUsersDataMap[assignment.caregiverId];
-                            if (user?.manualAssignmentId === assignmentId || user?.manualAssignmentActive) batch.update(doc(db, 'users', assignment.caregiverId), { isBusy: false, manualAssignmentActive: false, manualAssignmentId: null, manualClientName: null });
-                            await batch.commit(); showToast('Manual job ended. The caregiver is now free.', 'success');
+                            await jobChange('end',assignment);
+                            showToast('Manual job closed.', 'success');
                         } catch(error) { showToast(`Could not end assignment: ${error.message}`, 'error'); }
                     }}
                 ]

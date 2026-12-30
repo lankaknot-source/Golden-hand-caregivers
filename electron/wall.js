@@ -87,7 +87,34 @@ if (isMap) {
     }
   }, 10000);
 }
+const queue = [];
+function showAlert() {
+  const banner = $('#wall-alert');
+  if (!queue.length) {
+    banner.hidden = true;
+    return;
+  }
+  const alert = queue.shift();
+  banner.classList.toggle('urgent', alert.urgent);
+  $('#alert-time').textContent = 'GOLDEN HAND   /   ' + clock.format(alert.at);
+  $('#alert-title').textContent = alert.title;
+  $('#alert-body').textContent = alert.body;
+  banner.hidden = false;
+  banner.getAnimations({ subtree: true }).forEach((a) => {
+    a.cancel();
+    a.play();
+  });
+  setTimeout(showAlert, 6000);
+}
 window.wall.subscribe((snapshot) => {
+  if (snapshot.alert) {
+    if (!isMap) {
+      if (queue.length >= 10) queue.shift();
+      queue.push(snapshot.alert);
+      if ($('#wall-alert').hidden) showAlert();
+    }
+    return;
+  }
   received = Date.now();
   latest = snapshot;
   tick();

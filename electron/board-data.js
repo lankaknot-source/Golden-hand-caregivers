@@ -26,7 +26,7 @@ function makeBoardData({ isNurseProfile, isApprovedStaff, getUserDistrict }) {
     return Number(t) || Date.parse(t) || 0;
   }
   const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Colombo' });
-  function build(users, jobs, locations, focus, alerts, now = Date.now()) {
+  function build(users, jobs, locations, focus, alerts, now = Date.now(), showNames = false) {
     const active = [],
       activity = [],
       points = [],
@@ -36,6 +36,8 @@ function makeBoardData({ isNurseProfile, isApprovedStaff, getUserDistrict }) {
       duty = 0,
       nurses = 0;
     const today = day.format(now);
+    const assignments = new Map();
+    const staff = {};
     for (const b of jobs) {
       const status = {
         IN_PROGRESS: 'In progress',
@@ -48,14 +50,24 @@ function makeBoardData({ isNurseProfile, isApprovedStaff, getUserDistrict }) {
       }[b.status];
       if (!status) continue;
       const at = time(
-        b.completedAt || b.updatedAt || b.acceptedAt || b.requestedTime || b.createdAt || b.startAt,
+        b.endedAt ||
+          b.completedAt ||
+          b.updatedAt ||
+          b.acceptedAt ||
+          b.requestedTime ||
+          b.createdAt ||
+          b.startAt,
       );
       const id = code(b.manual ? 'MA' : 'BK', b.id);
       const person = users[b.caregiverId];
-      if (status === 'Completed' && day.format(time(b.completedAt || b.updatedAt)) === today) completed++;
+      if (status === 'Completed' && day.format(time(b.endedAt || b.completedAt || b.updatedAt)) === today)
+        completed++;
       if (at && at <= now) activity.push({ id, status, at });
       if (['Cancelled', 'Completed'].includes(status)) continue;
-      if (b.caregiverId && status !== 'Awaiting') busy.add(b.caregiverId);
+      if (b.caregiverId && status !== 'Awaiting') {
+        busy.add(b.caregiverId);
+        assignments.set(b.caregiverId, { job: id, jobStatus: status });
+      }
       active.push({
         id,
         status,
@@ -76,6 +88,19 @@ function makeBoardData({ isNurseProfile, isApprovedStaff, getUserDistrict }) {
         if (nurse) nurses++;
       }
       const pos = coords(u, locations);
+      if (pos && !client) {
+        const loc = locations[u.id];
+        staff[staffCode(u)] = {
+          role: nurse ? 'Nurse' : 'Caregiver',
+          district: getUserDistrict(u) || '—',
+          ...(showNames && u.name ? { name: String(u.name).slice(0, 65) } : {}),
+          ...assignments.get(u.id),
+          shared: Boolean(loc),
+          updated: time(
+            loc?.updatedAt || loc?.timestamp || loc?.lastUpdatedAt || loc?.lastUpdated || u.locationUpdatedAt,
+          ),
+        };
+      }
       if (pos)
         points.push({
           id: staffCode(u),
@@ -87,7 +112,7 @@ function makeBoardData({ isNurseProfile, isApprovedStaff, getUserDistrict }) {
     }
     const recent = (a, b) => b.at - a.at;
     return {
-      map: { points, free, duty, nurses, alerts },
+      map: { points, free, duty, nurses, alerts, staff },
       operations: {
         active: active.sort(recent),
         completed,

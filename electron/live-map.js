@@ -120,7 +120,89 @@ function run() {
     points.forEach((p) => bounds.extend(p.pos));
     map.fitBounds(bounds, { padding: 125, maxZoom: 15, pitch: 48, duration: 1300 });
   }
-  renderMap = ({ points, free, duty, nurses, alerts }) => {
+  let chosen,
+    version,
+    laptopFocus,
+    tour = true,
+    tourTimer;
+  const card = $('#staff-card');
+  const candidates = () => latest.points.filter((p) => p.kind !== 'client');
+  function rotate(step = 1) {
+    tourTimer = null;
+    const list = candidates();
+    if (!list.length) return;
+    const index = list.findIndex((p) => p.id === chosen);
+    chosen = list[index < 0 ? 0 : (index + step + list.length) % list.length].id;
+    renderMap(latest);
+    if (tour) schedule();
+  }
+  function schedule() {
+    clearTimeout(tourTimer);
+    if (tour && candidates().length) tourTimer = setTimeout(() => rotate(1), 10000);
+  }
+  function toggle(enabled) {
+    tour = enabled;
+    $('#pause-tour').textContent = tour ? 'Pause tour' : 'Resume tour';
+    schedule();
+  }
+  $('#next-staff').onclick = () => {
+    toggle(false);
+    rotate(1);
+  };
+  $('#prev-staff').onclick = () => {
+    toggle(false);
+    rotate(-1);
+  };
+  $('#pause-tour').onclick = () => toggle(!tour);
+  $('#start-tour').onclick = () => {
+    toggle(true);
+    rotate();
+  };
+  $('#close-staff').onclick = () => {
+    toggle(false);
+    chosen = null;
+    renderMap(latest);
+  };
+  map.on('dragstart', () => toggle(false));
+  function showStaff(p, info) {
+    card.hidden = !p || p.kind === 'client';
+    $('#start-tour').hidden = !card.hidden || !candidates().length;
+    if (card.hidden) return;
+    card.style.setProperty('--accent', colors[p.kind]);
+    $('#staff-label').textContent = (info.role || 'Staff').toUpperCase() + '   /   ' + p.id;
+    $('#staff-code').textContent = info.name || p.id;
+    $('#staff-status').textContent = '●  ' + p.status;
+    const fields = $('#staff-fields');
+    fields.replaceChildren();
+    const time = info.updated
+      ? new Date(info.updated).toLocaleString('en-GB', {
+          timeZone: 'Asia/Colombo',
+          day: 'numeric',
+          month: 'short',
+          hour: '2-digit',
+          minute: '2-digit',
+        })
+      : 'Time unknown';
+    for (const [label, value] of [
+      ['District', info.district || '—'],
+      ['Assignment', info.job ? info.job + ' · ' + info.jobStatus : '—'],
+      ['Location', info.shared ? 'Shared GPS' : 'Saved position'],
+      ['Last update', time],
+    ])
+      fields.append(node('dt', label), node('dd', value));
+  }
+  renderMap = ({ points, free, duty, nurses, alerts, staff = {}, selectionVersion }) => {
+    const laptop = points.find((p) => p.selected)?.id;
+    if (laptop !== laptopFocus || (version !== undefined && version !== selectionVersion)) {
+      chosen = laptop;
+      toggle(false);
+    }
+    laptopFocus = laptop;
+    version = selectionVersion;
+    if (chosen && !points.some((p) => p.id === chosen)) chosen = null;
+    if (tour && !chosen && !tourTimer) schedule();
+    const selected = points.find((p) => p.id === chosen);
+    showStaff(selected, staff[chosen] || {});
     const current = new Set(points.map((p) => p.id));
     for (const [id, marker] of markers) {
       if (!current.has(id)) {
@@ -136,26 +218,30 @@ function run() {
         marker = new maplibregl.Marker({ element, anchor: 'bottom', occludedOpacity: 1 })
           .setLngLat(p.pos)
           .addTo(map);
-        element.onclick = () => map.flyTo({ center: marker.getLngLat(), zoom: 16, pitch: 58 });
+        element.onclick = () => {
+          toggle(false);
+          chosen = p.id;
+          renderMap(latest);
+        };
         markers.set(p.id, marker);
       }
       marker.setLngLat(p.pos);
       const el = marker.getElement();
-      el.className = 'maplibregl-marker pin ' + p.kind + (p.selected ? ' selected' : '');
+      el.className = 'maplibregl-marker pin ' + p.kind + (p.id === chosen ? ' selected' : '');
       el.style.setProperty('--pin', colors[p.kind]);
       el.title = p.id + ' · ' + p.status;
       el.querySelector('span')?.remove();
-      if (p.selected) {
+      if (p.id === chosen) {
         const label = node('span', '');
         label.append(node('b', p.id), p.status);
         el.append(label);
       }
     }
-    const selected = points.find((p) => p.selected);
+
     if (selected) {
-      if (selected.id !== lastSelection)
+      if (selected.id !== lastSelection) {
         map.flyTo({ center: selected.pos, zoom: 15.8, pitch: 56, duration: 1600 });
-      else if (!map.isMoving() && map.getCenter().distanceTo(selected.pos) > 10)
+      } else if (!map.isMoving() && map.getCenter().distanceTo(selected.pos) > 10)
         map.easeTo({ center: selected.pos, duration: 650 });
     } else if (first || lastSelection) fit(points);
     if (points.length) first = false;

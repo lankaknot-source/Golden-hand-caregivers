@@ -66,6 +66,27 @@
     <div id="map" hidden></div>
     <div id="legend" hidden></div>
     <div id="notice" hidden></div>
+    <aside id="staff-card" hidden>
+      <button id="close-staff" aria-label="Close staff card">×</button>
+      <small id="staff-label"></small>
+      <h2 id="staff-code"></h2>
+      <strong id="staff-status"></strong>
+      <dl id="staff-fields"></dl>
+      <div id="staff-actions">
+        <button id="prev-staff" aria-label="Previous staff member">‹</button>
+        <button id="pause-tour">Pause tour</button>
+        <button id="next-staff" aria-label="Next staff member">›</button>
+      </div>
+    </aside>
+    <button id="start-tour" hidden>▶ Staff tour</button>
+    <div id="wall-alert" hidden role="status">
+      <div id="wall-symbol">!</div>
+      <div>
+        <small id="alert-time"></small>
+        <h2 id="alert-title"></h2>
+        <p id="alert-body"></p>
+      </div>
+    </div>
     <script src="wall.js"></script>
   </body>
 </html>

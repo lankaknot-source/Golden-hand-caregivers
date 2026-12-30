@@ -444,6 +444,11 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    // Assignments include private client details. Keep them out of the generic rule.
+    match /manual_assignments/{id} {
+      allow read, write: if isAdmin();
+    }
+
     match /{collection}/{document} {
 
       allow read, write: if signedIn()
@@ -454,6 +459,7 @@ service cloud.firestore {
         && collection != 'account_deletion_requests'
         && collection != 'account_deletion_locks'
         && collection != 'website_leads'
+        && collection != 'manual_assignments'
         && collection != 'app_announcements'
         && collection != 'settings';
     }

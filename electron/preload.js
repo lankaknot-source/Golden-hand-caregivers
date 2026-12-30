@@ -1,6 +1,9 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('goldenHandAdmin', Object.freeze({
+  notifyAdmin: (kind, count) => ipcRenderer.send("admin-alert:show", kind, count),
+  clearAdminAlerts: () => ipcRenderer.send("admin-alert:clear"),
+  onAlertClick: callback => ipcRenderer.on("admin-alert:open", (_, kind) => callback(kind)),
   mapPreview: () => ipcRenderer.invoke("screens:preview"),
   listScreens: () => ipcRenderer.invoke("screens:list"),
   setScreens: selection => ipcRenderer.invoke("screens:set", selection),
