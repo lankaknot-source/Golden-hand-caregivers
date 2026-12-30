@@ -1,6 +1,11 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('goldenHandAdmin', Object.freeze({
+  mapPreview: () => ipcRenderer.invoke("screens:preview"),
+  listScreens: () => ipcRenderer.invoke("screens:list"),
+  setScreens: selection => ipcRenderer.invoke("screens:set", selection),
+  sendScreen: (key,data) => ipcRenderer.send("screens:data", key,data),
+  onScreens: callback => ipcRenderer.on("screens:changed", (_,state) => callback(state)),
   getCredentialStatus: () => ipcRenderer.invoke('admin:get-credential-status'),
   configureCredentials: () => ipcRenderer.invoke('admin:configure-credentials'),
   fetchSecureDocument: (request) => ipcRenderer.invoke('admin:fetch-secure-document', request),

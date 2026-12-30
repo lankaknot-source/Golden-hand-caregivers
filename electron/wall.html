@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; style-src 'self' 'unsafe-inline'; connect-src https://tiles.openfreemap.org; img-src 'self' data: blob:; worker-src blob: 'self'; child-src blob:"
+    />
+    <title>Golden Hand · Live Operations</title>
+    <link rel="stylesheet" href="../node_modules/maplibre-gl/dist/maplibre-gl.css" />
+    <link rel="stylesheet" href="wall.css" />
+  </head>
+  <body>
+    <header>
+      <img src="../assets/icon.png" alt="" /><b>Golden Hand</b><span id="title">Live Operations</span
+      ><strong id="signal">Connecting</strong><time></time>
+    </header>
+    <main id="operations" hidden>
+      <section id="stats">
+        <article>
+          <i>✚</i>
+          <div><b>—</b>In progress</div>
+        </article>
+        <article>
+          <i>✓</i>
+          <div><b>—</b>Accepted</div>
+        </article>
+        <article>
+          <i>◷</i>
+          <div><b>—</b>Awaiting assignment</div>
+        </article>
+        <article>
+          <i>✓</i>
+          <div><b>—</b>Completed today</div>
+        </article>
+      </section>
+      <section id="jobs">
+        <h2>Active bookings <small id="page"></small></h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Booking</th>
+              <th>Staff</th>
+              <th>Area</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </section>
+      <section id="staff">
+        <h2>Staff availability</h2>
+        <div id="availability">
+          <div id="ring"><b>—</b></div>
+          <div>
+            <div class="green">● <b id="free">—</b> Available</div>
+            <div class="gold">● <b id="duty">—</b> On duty</div>
+          </div>
+        </div>
+      </section>
+      <section>
+        <h2>Latest activity</h2>
+        <div id="events"></div>
+      </section>
+    </main>
+    <div id="map" hidden></div>
+    <div id="legend" hidden></div>
+    <div id="notice" hidden></div>
+    <script src="wall.js"></script>
+  </body>
+</html>

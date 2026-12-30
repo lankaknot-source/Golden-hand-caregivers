@@ -43,6 +43,7 @@
         @media (prefers-reduced-motion:reduce){.gh-job-card,.gh-live-dot{animation:none!important}}
 
     </style>
+<link rel="stylesheet" href="electron/console.css">
 </head>
 <body class="bg-gray-100 font-sans antialiased text-gray-900 h-screen flex overflow-hidden">
 
@@ -80,8 +81,8 @@
         <!-- SIDEBAR -->
         <aside class="w-72 bg-dark text-white flex flex-col h-full shadow-2xl z-20">
             <div class="h-24 flex flex-col items-center justify-center border-b border-gray-700/50 bg-opacity-50">
-                <h1 class="text-2xl font-black tracking-wider text-primary">GOLDEN HAND</h1>
-                <h2 class="text-xs font-bold tracking-widest text-gray-300 mt-1">ADMIN PORTAL</h2>
+                <h1 class="text-2xl font-black tracking-wider text-primary">Golden Hand</h1>
+                <h2 class="text-xs font-bold tracking-widest text-gray-300 mt-1">Caregivers</h2>
             </div>
             <nav class="flex-1 py-6 overflow-y-auto custom-scrollbar">
                 <p class="px-6 pb-3 text-[10px] font-bold uppercase tracking-widest text-slate-500">Drag tabs to reorder</p>
@@ -133,6 +134,22 @@
                 <div>
                     <h2 class="text-2xl font-extrabold text-gray-800 tracking-tight" id="header-title">Dashboard Overview</h2>
                     <p class="text-sm text-gray-500 font-medium" id="header-subtitle">Welcome to Golden Hand Caregivers control panel.</p>
+                </div>
+                <div id="people-box" hidden>
+                    <input id="people-search" type="search" placeholder="Search name, phone, NIC, email or ID" aria-label="Search people" autocomplete="off">
+                    <kbd>Ctrl K</kbd><div id="people-results" hidden></div>
+                </div>
+                <div id="screen-box" hidden>
+                    <button id="display-button">Manage displays</button>
+                    <div id="display-panel" hidden>
+                        <strong>Manage displays</strong><p id="display-note"></p>
+                        <label>Live Map<select id="output-map"></select></label>
+                        <label>Live Operations<select id="output-operations"></select></label>
+                        <p>Full screen · Names hidden · Esc to exit</p>
+                        <button id="apply-displays">Apply displays</button>
+                        <button id="reset-focus">Show all on map</button>
+                        <button id="stop-displays">Stop both displays</button>
+                    </div>
                 </div>
                 <div class="text-sm font-bold text-gray-400" id="current-date">...</div>
             </header>
@@ -282,6 +299,14 @@
 
                 <!-- 2. ALL USERS -->
                 <div id="section-users" class="hidden">
+                    <div id="map-card" hidden>
+                        <h3>Map display</h3>
+                        <img id="map-preview" alt="Live Map preview" hidden>
+                        <p id="map-connection"></p>
+                        <p id="ops-connection"></p>
+                        <small>Full screen · Personal names hidden</small>
+                        <button id="card-manage">Manage displays</button>
+                    </div>
                     <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
                         <div class="p-6 border-b border-gray-100 flex flex-col justify-between items-start bg-gray-50/50 gap-4">
                             <div class="w-full flex flex-col sm:flex-row justify-between items-start sm:items-center">
@@ -967,7 +992,7 @@
                             </select>
                             <div class="relative">
                                 <i data-lucide="search" class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400"></i>
-                                <input id="map-user-search" type="search" oninput="applyMapUserSearch()" class="w-48 pl-9 pr-3 py-2 bg-gray-50 border border-gray-200 rounded-xl focus:ring-primary outline-none font-bold text-gray-700 text-sm" placeholder="Search user name">
+                                <input id="map-user-search" type="search" oninput="applyMapUserSearch()" class="w-48 pl-9 pr-3 py-2 bg-gray-50 border border-gray-200 rounded-xl focus:ring-primary outline-none font-bold text-gray-700 text-sm" placeholder="Search people">
                             </div>
                             <div class="flex flex-wrap gap-2 bg-gray-50 px-3 py-2 rounded-xl border border-gray-200">
                                 <button onclick="focusMapList('free')" class="flex items-center hover:text-green-700"><span class="w-3.5 h-3.5 rounded-full bg-[#53A548] mr-2 shadow-sm border border-white"></span><span class="text-xs font-extrabold text-gray-600">FREE CG</span></button>
@@ -1682,6 +1707,11 @@
         }
 
         const desktopReleaseNotes = {
+            '1.0.22': [
+                'Press Ctrl + K to find people or filter a list by typing above it.',
+                'Choose Manage displays to open Live Map and Live Operations on separate extended monitors. Press Esc on a monitor to close it.',
+                'Use Show on map to follow a staff member. Public displays use temporary IDs instead of names.'
+            ],
             '1.0.18': [
                 'KYC applications now update in real time, show newest and resubmitted applications first, and include search, filters, and status totals.',
                 'Private Cloudflare R2 images and PDFs now open through an authenticated professional document viewer with zoom, pan, rotation, navigation, retry, and download controls.',
@@ -1777,6 +1807,8 @@
 
     </script>
 
+    <script src="electron/board-data.js"></script>
+    <script src="electron/console.js"></script>
     <!-- Firebase JS SDK -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
@@ -1842,6 +1874,7 @@
         let usersUnsubscribe = null;
         let usersLoadTimer = null;
 
+        const screens = startConsole({isNurseProfile, getUserDistrict, isApprovedStaff: u => window.isApprovedStaff(u)});
         onAuthStateChanged(auth, async (user) => {
             if (user) {
                 try {
@@ -1875,6 +1908,7 @@
                 dashboardScreen.classList.remove('hidden');
                 document.getElementById('admin-email-display').innerText = user.email;
                 applyDashboardAccess();
+                screens.session();
 
                 if (window.currentAdminAccess.role === 'SUPER_ADMIN') {
                     loadDashboardStats();
@@ -1900,6 +1934,7 @@
                 stopUserDatabaseListener();
                 stopAnnouncementList();
                 window.currentAdminAccess = null;
+                screens.session();
                 loginScreen.classList.remove('hidden');
                 dashboardScreen.classList.add('hidden');
             }
@@ -2228,6 +2263,7 @@
             return String(value == null ? '' : value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
         }
         function renderOperations(jobs) {
+            screens.refresh();
             const count = status => jobs.filter(b=>b.status === status).length;
             const set = (id,n) => { const el=document.getElementById(id); if(el) el.textContent=n; };
             set('ops-inprogress',count('IN_PROGRESS'));
@@ -3058,9 +3094,10 @@ window.webPackages = {
             bookingsTableBody.innerHTML = `<tr><td colspan="5" class="p-8 text-center text-gray-400 italic">Loading bookings data...</td></tr>`;
             onSnapshot(collection(db, "bookings"), async (snapshot) => {
                 window.allBookingsMap = {};
-                if (snapshot.empty) { bookingsTableBody.innerHTML = `<tr><td colspan="5" class="p-8 text-center text-gray-500 font-medium">No job requests found.</td></tr>`; renderOperations([]); return; }
+                if (snapshot.empty) { screens.bookings([]); bookingsTableBody.innerHTML = `<tr><td colspan="5" class="p-8 text-center text-gray-500 font-medium">No job requests found.</td></tr>`; renderOperations([]); return; }
                 let rows = '';
                 const docs = snapshot.docs.map(d => ({id: d.id, ...d.data()})).sort((a,b) => b.requestedTime - a.requestedTime);
+                screens.bookings(docs);
                 renderOperations(docs);
 
                 for (const b of docs) {
@@ -4360,6 +4397,7 @@ window.webPackages = {
         }
 
         window.focusUserOnMap = function(lat, lng, userId) {
+            if (screens.locate(userId)) return;
             closeModal(); switchTab('map');
             setTimeout(() => { if(adminMap && lat !== 0 && lng !== 0) { adminMap.setView([lat, lng], 17, { animate: true }); if(markersMap[userId]) markersMap[userId].openPopup(); } }, 500);
         }
@@ -4581,8 +4619,7 @@ window.webPackages = {
             const district = (window.currentMapDistrict || '').trim().toLowerCase();
             const userDistrict = getUserDistrict(user).toLowerCase();
             const query = (window.currentMapSearch || '').trim().toLowerCase();
-            const name = String(user?.name || user?.fullName || '').toLowerCase();
-            return (!district || userDistrict === district || userDistrict.includes(district)) && (!query || name.includes(query));
+            return (!district || userDistrict === district || userDistrict.includes(district)) && (!query || matchesPerson(user,query));
         }
 
         function getSafeProfileImage(user) {
@@ -4717,6 +4754,7 @@ window.webPackages = {
         }
 
         function updateMapConnections() {
+            screens.refresh();
             activePolylines.forEach(p => p.remove()); activePolylines = [];
             const activeListHtml = []; const freeListHtml = []; const nurseListHtml = []; const clientListHtml = [];
             const matchesFilters = (user) => userMatchesMapFilters(user);
@@ -4919,6 +4957,7 @@ window.webPackages = {
                     }
                 }
 
+                screens.refresh();
                 const badge = document.getElementById('badge-alerts');
                 if(badge) {
                     if(currentAwayCount > 0) { 
