@@ -13,14 +13,16 @@ function startConsole(helpers) {
   const menu = $('people-results'),
     input = $('people-search'),
     panel = $('display-panel');
-  const connected = (key) => screens.some((d) => d.view === key);
+  let remote = { phase: 'off' };
+  const pcLive = () => remote.phase === 'live';
+  const connected = (key) => (key === 'operations' && pcLive()) || screens.some((d) => d.view === key);
   const hide = () => {
     menu.hidden = true;
     menu.replaceChildren();
     actions = [];
   };
   function publish() {
-    if (!admin() || !data || !api?.sendScreen || !screens.some((d) => d.view)) return;
+    if (!admin() || !data || !api?.sendScreen || (!pcLive() && !screens.some((d) => d.view))) return;
     const alerts = $('badge-alerts');
     const manual = Object.values(window.allManualAssignments || {})
       .filter((b) => ['ACTIVE', 'COMPLETED'].includes(b.status))
@@ -178,14 +180,95 @@ function startConsole(helpers) {
   setInterval(preview, 5000);
   new ResizeObserver(preview).observe($('map-card'));
   $('card-manage').onclick = () => $('display-button').click();
+  function displayStatus() {
+    const count = screens.filter((d) => !d.main && d.view).length + Number(pcLive());
+    $('display-button').textContent =
+      remote.phase === 'confirm'
+        ? 'Confirm PC'
+        : count
+          ? '●  ' + count + ' display' + (count > 1 ? 's' : '') + ' live'
+          : 'Manage displays';
+    $('map-card').hidden = !count;
+    $('map-connection').textContent = connected('map') ? '●  Live Map connected' : '○  Live Map off';
+    $('ops-connection').textContent = connected('operations')
+      ? '●  Live Operations connected'
+      : '○  Live Operations off';
+  }
+  function selectTab(pc) {
+    $('local-tab').setAttribute('aria-pressed', String(!pc));
+    $('pc-tab').setAttribute('aria-pressed', String(pc));
+    $('local-settings').hidden = pc;
+    $('pc-settings').hidden = !pc;
+  }
+  async function loadNetworks() {
+    const list = await api.pcInterfaces();
+    const field = $('pc-interface');
+    const previous = field.value;
+    field.replaceChildren(...list.map(({ name, address }) => new Option(name + ' · ' + address, address)));
+    if (list.some((d) => d.address === previous)) field.value = previous;
+    $('pc-start').disabled = !list.length;
+    if (!list.length) {
+      field.add(new Option('No private network found', ''));
+      $('pc-note').textContent = 'Connect to a private Wi-Fi or Ethernet network, then reopen this panel.';
+    }
+  }
+  function pcSettings(state) {
+    remote = state;
+    const { phase, address, code, peer } = state;
+    const idle = ['off', 'error'].includes(phase);
+    const details = {
+      off: [
+        'Share with one PC',
+        'Connect both devices to the same private network. Choose the laptop network below.',
+      ],
+      starting: ['Preparing secure link', 'Creating a temporary connection for this session…'],
+      error: [
+        'Unable to share',
+        'Check the selected network and make sure another copy of the app is not sharing.',
+      ],
+      waiting: [
+        'Laptop address',
+        'On the PC, choose Display only on the sign-in screen and enter this address.',
+      ],
+      confirm: [
+        'Check both screens',
+        'Allow ' + peer + ' only if this code matches the one shown on the PC.',
+      ],
+      live: ['PC connected', 'Sharing with ' + peer + '. Keep this laptop awake and signed in.'],
+      reconnecting: ['Reconnecting', 'Waiting for the same PC. To pair again, stop and restart sharing.'],
+    }[phase];
+    $('pc-heading').textContent = details[0];
+    $('pc-note').textContent = details[1];
+    $('pc-address').textContent = code || address || '';
+    $('pc-status').dataset.phase = phase;
+    $('pc-start').hidden = $('pc-network').hidden = !idle;
+    $('pc-stop').hidden = idle;
+    $('pc-approve').hidden = $('pc-deny').hidden = phase !== 'confirm';
+    $('pc-approve').onclick = () => api.pcCommand('approve', code);
+    $('pc-deny').onclick = () => api.pcCommand('deny', code);
+    if (phase === 'confirm') selectTab(true);
+    if (admin()) {
+      displayStatus();
+      publish();
+    }
+  }
+  if (api?.pcInterfaces) {
+    $('pc-tabs').hidden = false;
+    $('local-tab').onclick = () => selectTab(false);
+    $('pc-tab').onclick = () => selectTab(true);
+    $('pc-start').onclick = () => {
+      if (admin()) api.pcCommand('start', $('pc-interface').value);
+    };
+    $('pc-stop').onclick = () => api.pcCommand('stop');
+    api.onPcState(pcSettings);
+    pcSettings(remote);
+  }
   function update(list) {
     if (!admin()) return;
     screens = list;
     const external = list.filter((d) => !d.main);
     const count = external.filter((d) => d.view).length;
-    $('display-button').textContent = count
-      ? '●  ' + count + ' display' + (count > 1 ? 's' : '') + ' live'
-      : 'Manage displays';
+    displayStatus();
     $('display-note').textContent = external.length
       ? 'Choose a different screen for each view.'
       : 'Connect screens and choose Extend in Windows.';
@@ -199,18 +282,16 @@ function startConsole(helpers) {
       );
       select.value = external.find((d) => d.view === key)?.id ?? (count ? '' : (external[i]?.id ?? ''));
     });
-    $('map-card').hidden = !count;
-    $('map-connection').textContent = connected('map') ? '●  Live Map connected' : '○  Live Map off';
-    $('ops-connection').textContent = connected('operations')
-      ? '●  Live Operations connected'
-      : '○  Live Operations off';
     if (!connected('map')) $('map-preview').hidden = true;
     publish();
     preview();
   }
   $('display-button').onclick = async () => {
     panel.hidden = !panel.hidden;
-    if (!panel.hidden) update(await api.listScreens());
+    if (!panel.hidden) {
+      if (api.pcInterfaces) loadNetworks();
+      update(await api.listScreens());
+    }
   };
   async function apply(stop) {
     const value = (key) => (stop || !$('output-' + key).value ? null : Number($('output-' + key).value));
@@ -274,6 +355,9 @@ function startConsole(helpers) {
       focus = null;
       jobs = null;
       screens = [];
+      remote = { phase: 'off' };
+      api?.pcCommand?.('stop');
+      selectTab(false);
       panel.hidden = true;
       $('map-card').hidden = $('map-preview').hidden = true;
       $('map-preview').removeAttribute('src');

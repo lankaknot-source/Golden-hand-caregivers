@@ -497,3 +497,136 @@ td span {
 #wall-symbol {
   flex: none;
 }
+
+#pairing {
+  position: absolute;
+  inset: 11vh 0 0;
+  display: grid;
+  place-items: center;
+  overflow: auto;
+  background:
+    radial-gradient(ellipse at 50% 40%, #084d635e, transparent 62%),
+    linear-gradient(#34789b16 1px, transparent 1px), linear-gradient(90deg, #34789b16 1px, transparent 1px);
+  background-size:
+    auto,
+    56px 56px,
+    56px 56px;
+}
+#join-form {
+  width: min(92vw, 540px);
+  text-align: center;
+  border-radius: 26px;
+  border: 1px solid #2e6282;
+  padding: clamp(20px, 4vh, 46px) 42px;
+  background: linear-gradient(145deg, #0c2944, #051427 82%);
+  box-shadow: 0 36px 92px #0006;
+  font-size: 16px;
+}
+.pair-icon {
+  width: 74px;
+  height: 74px;
+  border-radius: 22px;
+  border: 1px solid #38dcc57a;
+  color: #55f7e4;
+  background: #09424e;
+  display: grid;
+  place-items: center;
+  margin: 0 auto 20px;
+  box-shadow: 0 0 42px #14ffd31a;
+}
+.pair-label {
+  font-size: 12px;
+  line-height: 1.4;
+  color: #61e8de;
+  letter-spacing: 3px;
+  font-weight: 700;
+}
+#join-title {
+  margin: 8px 0 14px;
+  font-size: 34px;
+  letter-spacing: -1px;
+}
+#join-help {
+  color: #bad1e9;
+  line-height: 1.55;
+  margin: 0 0 24px;
+}
+#join-address {
+  text-align: left;
+}
+#join-address label {
+  display: block;
+  font-size: 14px;
+  margin-bottom: 8px;
+  color: #dbeafa;
+  font-weight: 600;
+}
+#laptop-ip,
+#join-action {
+  width: 100%;
+  border-radius: 12px;
+  padding: 15px 18px;
+}
+#laptop-ip,
+#pair-code {
+  font: 600 24px monospace;
+  background: #031426;
+  color: #eaf8ff;
+  border: 1px solid #3e6c88;
+}
+#laptop-ip:focus {
+  outline: 2px solid #4ae5ce;
+  outline-offset: 2px;
+}
+#join-action,
+#receiver-audio {
+  font-weight: 700;
+  color: #021e29;
+  background: #57ebd6;
+  border: none;
+  cursor: pointer;
+}
+#join-action {
+  margin-top: 18px;
+  font-size: 17px;
+}
+#join-action:hover,
+#receiver-audio:hover {
+  filter: brightness(1.1);
+}
+#join-action.cancel {
+  background: #183e5c;
+  color: #d0eaff;
+}
+#pair-code {
+  padding: 18px 8px;
+  font-size: clamp(24px, 4vw, 52px);
+  color: #6ef6df;
+  letter-spacing: 3px;
+  border-radius: 14px;
+}
+.pair-note {
+  margin-top: 20px;
+  color: #88a9c5;
+  font-size: 13px;
+}
+#receiver-bar {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  font-size: clamp(11px, 1vw, 16px);
+  color: #a0bbd1;
+}
+#receiver-audio {
+  color: #6ce7d6;
+  background: #0f333d;
+  border: 1px solid #206164;
+  padding: 7px 11px;
+  border-radius: 8px;
+  font-size: inherit;
+}
+#receiver-audio[aria-pressed='false'] {
+  color: #ffc17d;
+  border-color: #a27040;
+  background: #443124;
+}

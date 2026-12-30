@@ -419,3 +419,94 @@
 #dashboard-screen aside nav button {
   position: relative;
 }
+
+#open-pc {
+  width: 100%;
+  margin-top: 16px;
+  border: 1px solid #cbdce4;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  color: #0d3b66;
+  background: #f5f9fc;
+  font-size: 14px;
+  font-weight: 700;
+}
+#open-pc span {
+  color: #187751;
+}
+#open-pc[hidden],
+#display-panel [hidden] {
+  display: none !important;
+}
+#display-panel {
+  width: 348px;
+  max-height: calc(100vh - 108px);
+}
+#pc-tabs {
+  display: flex;
+  padding: 4px;
+  gap: 4px;
+  background: #edf2f6;
+  margin: 14px 0;
+  border-radius: 12px;
+}
+#pc-tabs button {
+  margin: 0;
+  background: transparent;
+  color: #627587;
+}
+#pc-tabs button[aria-pressed='true'] {
+  background: white;
+  color: #123752;
+  box-shadow: 0 1px 5px #1c34531a;
+}
+#pc-status {
+  display: grid;
+  gap: 4px;
+  border-radius: 12px;
+  background: linear-gradient(115deg, #091f39, #0b4255);
+  color: white;
+  padding: 16px;
+}
+#pc-status small {
+  color: #71ebd8;
+  font-size: 11px;
+  letter-spacing: 2px;
+  font-weight: 700;
+}
+#pc-status strong {
+  font-size: 18px;
+}
+#pc-address {
+  font: 700 23px monospace;
+  color: #98ffed;
+  letter-spacing: 1px;
+}
+#pc-status[data-phase='confirm'] #pc-address {
+  font-size: 32px;
+  letter-spacing: 3px;
+}
+#display-panel #pc-note {
+  margin: 12px 0;
+  line-height: 1.6;
+}
+#display-panel :is(#pc-start, #pc-approve) {
+  background: #087755;
+  color: white;
+}
+#display-panel #pc-start:disabled {
+  opacity: 0.45;
+}
+#display-panel #pc-stop {
+  color: #aa3636;
+  background: #fff1f0;
+}
+#pc-settings > small {
+  display: block;
+  color: #536b7f;
+  font-size: 12px;
+  margin-top: 14px;
+}

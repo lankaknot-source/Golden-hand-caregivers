@@ -8,12 +8,26 @@ For app popups, deploy the Firestore rules from this repository and release the 
 
 Use **User Database → Send app popup** for a role or all users. Open a user's **View Details → Send app popup** for an individual. When an approved profile has missing phone or NVQ data, the individual popup can link to the missing-details form. The form saves those details to the account and retains its approval.
 
+## Live Operations on a separate PC
+
+Use the desktop build containing **Another PC** on both devices. The spare PC only needs its primary monitor. Both machines must be on a trusted private network that allows devices to communicate.
+
+1. Leave the admin dashboard on the laptop. If the HDMI monitor already shows **Live Map**, leave it running. Otherwise select **Extend** in Windows, then use **Manage displays → This laptop** to assign the map to HDMI. Leave local **Live Operations** off.
+2. On the laptop, select the header display button, **Another PC**, the Wi-Fi or Ethernet address and **Start sharing**. Keep the laptop awake and signed in as the main administrator.
+3. On the spare PC, open **Live Operations → Display only** from the sign-in screen. Enter the private IPv4 address shown on the laptop and choose **Connect to laptop**. No admin sign-in is needed on this PC.
+4. Compare all eight characters on both screens. Select **Codes match · Allow** only for your own PC with an identical code. Decline unexpected requests.
+5. The PC shows the operations board, including active manual assignments, and plays local alert sounds. Use **Sound on** to mute or **Esc** to exit. **Stop sharing** ends the remote session independently of HDMI. Signing out ends all displays.
+
+Sharing uses TLS 1.3 on TCP port 47831 on the selected address. If Windows asks, allow access on your trusted private network only. Do not forward the port on the router. Guest Wi-Fi isolation may block the connection. The PC receives counts, temporary codes, districts, statuses, activity times and predefined alerts. Keep the screen in a trusted room.
+
+After a dropped connection the PC hides the board and retries automatically using a temporary in-memory ticket and the pinned certificate. If the laptop changes address, restarts or stays disconnected, stop and restart sharing and pair again. Alerts during an outage are not replayed. Check the laptop notification history for missed events.
+
 ## Three displays on Windows
 
 1. In Windows Display settings choose **Extend** and arrange both monitors. Leave the admin window on the laptop.
 2. Sign in as the main administrator. Open **Manage displays** in the header, select separate monitors for **Live Map** and **Live Operations**, then **Apply displays**. Either view can be set to **Off**.
 3. Press **Ctrl + K** to search by profile details or temporary staff code. Use **Show on map** to follow a location and **Show all on map** to reset. Without an external map the original laptop map opens.
-4. Press **Esc** on a wall window to close it or choose **Stop both displays**. Sign-out also closes both windows. After disconnecting a monitor select the outputs again.
+4. Press **Esc** on a wall window to close it or choose **Stop local displays**. Sign-out also closes both windows. After disconnecting a monitor select the outputs again.
 
 Use displays only in a trusted area. Names stay on the laptop by default, as do contact details, but locations and assignment status are sensitive. Codes are session-local. Location data uses the existing live feeds and falls back to saved profile coordinates, which may be out of date. The clock and daily completion count use Sri Lanka time. Availability is based on approved staff and known assignments, not device connectivity.
 

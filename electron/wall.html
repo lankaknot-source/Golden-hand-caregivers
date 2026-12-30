@@ -87,6 +87,48 @@
         <p id="alert-body"></p>
       </div>
     </div>
+    <div id="receiver-bar" hidden>
+      <button id="receiver-audio" aria-pressed="true">Sound on</button>
+      <span>Esc to exit</span>
+    </div>
+    <div id="pairing" hidden>
+      <form id="join-form">
+        <div class="pair-icon">
+          <svg
+            viewBox="0 0 48 48"
+            width="48"
+            height="48"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <rect x="5" y="8" width="38" height="26" rx="4" />
+            <path d="M16 41h16M24 34v6M12 22h7l3-7 4 12 3-5h7" />
+          </svg>
+        </div>
+        <div class="pair-label">DISPLAY ONLY</div>
+        <h1 id="join-title"></h1>
+        <p id="join-help" role="status"></p>
+        <div id="pair-code" hidden></div>
+        <div id="join-address">
+          <label for="laptop-ip">Laptop address</label>
+          <input
+            id="laptop-ip"
+            inputmode="decimal"
+            placeholder="192.168.1.24"
+            maxlength="15"
+            autocomplete="off"
+            required
+          />
+        </div>
+        <button id="join-action" type="submit">Connect to laptop</button>
+        <div class="pair-note">Encrypted connection · No admin sign-in required</div>
+      </form>
+    </div>
     <script src="wall.js"></script>
+    <script src="receiver.js"></script>
   </body>
 </html>

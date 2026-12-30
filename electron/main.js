@@ -86,7 +86,7 @@ function credentialStorePath() {
 
 function assertLocalRenderer(event) {
   const sourceUrl = event.senderFrame?.url || '';
-  if (!sourceUrl.startsWith('file://')) throw new Error('Administrator operations are only available from the local desktop dashboard.');
+  if (!mainWindow || event.sender !== mainWindow.webContents || event.senderFrame !== mainWindow.webContents.mainFrame || !sourceUrl.startsWith('file://')) throw new Error('Administrator operations are only available from the local desktop dashboard.');
 }
 
 function readStoredCredential() {
@@ -293,6 +293,7 @@ function createWindow() {
     },
   });
   require("./displays").attachDisplays(mainWindow, require("electron"));
+  require("./pc-display").attachPcDisplay(mainWindow, require("electron"));
   require("./native-alerts").attachAlerts(mainWindow, require("electron"), appIconPath());
   mainWindow.loadFile(path.join(__dirname, '..', 'index.html'));
   mainWindow.once('ready-to-show', () => mainWindow.show());

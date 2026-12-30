@@ -72,6 +72,14 @@
                     Sign In to Dashboard
                 </button>
             </form>
+            <button id="open-pc" hidden type="button">Live Operations <span>Display only →</span></button>
+            <script>
+                if (window.goldenHandAdmin?.pcCommand) {
+                    const openPC = document.getElementById('open-pc');
+                    openPC.hidden = false;
+                    openPC.onclick = () => window.goldenHandAdmin.pcCommand('open');
+                }
+            </script>
         </div>
     </div>
 
@@ -142,7 +150,27 @@
                 <div id="screen-box" hidden>
                     <button id="display-button">Manage displays</button>
                     <div id="display-panel" hidden>
-                        <strong>Manage displays</strong><p id="display-note"></p>
+                        <strong>Manage displays</strong>
+                        <div id="pc-tabs" hidden>
+                            <button id="local-tab" aria-pressed="true">This laptop</button>
+                            <button id="pc-tab" aria-pressed="false">Another PC</button>
+                        </div>
+                        <div id="pc-settings" hidden>
+                            <div id="pc-status">
+                                <small>LIVE OPERATIONS</small>
+                                <strong id="pc-heading">Share with one PC</strong>
+                                <span id="pc-address"></span>
+                            </div>
+                            <p id="pc-note" role="status"></p>
+                            <label id="pc-network">Laptop network<select id="pc-interface"></select></label>
+                            <button id="pc-start">Start sharing</button>
+                            <button id="pc-approve" hidden>Codes match · Allow</button>
+                            <button id="pc-deny" hidden>Decline</button>
+                            <button id="pc-stop" hidden>Stop sharing</button>
+                            <small>Display only · No names or map locations. Your HDMI screens stay unchanged.</small>
+                        </div>
+                        <div id="local-settings">
+                        <p id="display-note"></p>
                         <label>Live Map<select id="output-map"></select></label>
                         <label>Live Operations<select id="output-operations"></select></label>
                         <label><input id="map-names" type="checkbox"> Show staff names on map</label>
@@ -150,7 +178,8 @@
                         <p>Full screen · Esc to exit</p>
                         <button id="apply-displays">Apply displays</button>
                         <button id="reset-focus">Show all on map</button>
-                        <button id="stop-displays">Stop both displays</button>
+                        <button id="stop-displays">Stop local displays</button>
+                        </div>
                     </div>
                 </div>
                 <div id="alert-center" hidden>

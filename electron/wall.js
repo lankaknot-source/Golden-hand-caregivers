@@ -10,7 +10,7 @@ function tick() {
     !navigator.onLine || latest?.online === false
       ? 'Offline'
       : !latest
-        ? 'Connecting'
+        ? $('#signal').dataset.phase || 'Connecting'
         : Date.now() - received > 35000
           ? 'Delayed'
           : latest.loading
@@ -79,7 +79,7 @@ if (isMap) {
   };
   document.body.append(script);
 } else {
-  $('#operations').hidden = false;
+  $('#operations').hidden = !!window.receiver;
   setInterval(() => {
     if (latest) {
       page++;
@@ -88,6 +88,17 @@ if (isMap) {
   }, 10000);
 }
 const queue = [];
+let alertTimeout;
+function resetReceiver() {
+  latest = null;
+  page = 0;
+  queue.length = 0;
+  clearTimeout(alertTimeout);
+  $('#wall-alert').hidden = $('#operations').hidden = true;
+  $('tbody').replaceChildren();
+  $('#events').replaceChildren();
+  tick();
+}
 function showAlert() {
   const banner = $('#wall-alert');
   if (!queue.length) {
@@ -104,9 +115,10 @@ function showAlert() {
     a.cancel();
     a.play();
   });
-  setTimeout(showAlert, 6000);
+  alertTimeout = setTimeout(showAlert, 6000);
 }
 window.wall.subscribe((snapshot) => {
+  if (window.receiver) receiverUpdate(snapshot);
   if (snapshot.alert) {
     if (!isMap) {
       if (queue.length >= 10) queue.shift();
