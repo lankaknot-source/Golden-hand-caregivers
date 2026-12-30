@@ -19,7 +19,7 @@ Use displays only in a trusted area. Names stay on the laptop by default, as do 
 
 The map requires graphics acceleration, WebGL 2 and internet access to tiles.openfreemap.org. The provider receives map tile requests for the visible area. Coverage and building heights vary by area. The existing laptop map remains available.
 
-## Local changes for the next release
+## Admin alerts and manual jobs in 1.0.23
 
 - Main administrators can use **Add job** under **Manage Bookings** or **Manual Jobs**. Choose a verified staff member, press **Continue with selected** and enter the client, service, location and start time (laptop local time). Direct assignments do not create a website lead or open WhatsApp. Scheduled jobs have a reminder while the admin is signed in. Check availability and select **Start job** when due.
 - **Website Leads** opens with all categories, newest submission first. The bell shows the last 50 notifications in the current session and has a volume control. **Test job alert** plays the loud clip on the laptop. Windows volume, notification settings and Do Not Disturb still apply. Alerts require the app to be running, connected and signed in as the main administrator. Opening, syncing or reconnecting does not intentionally replay historical records.
