@@ -7,7 +7,7 @@ node_modules/.bin/electron-builder --mac dir --arm64 --publish never
 name="Golden Hand Admin"
 app="dist/mac-arm64/$name.app"
 bin="$app/Contents/MacOS/$name"
-lipo -verify_arch arm64 "$bin"
+lipo "$bin" -verify_arch arm64
 # Local ad-hoc signature only. This build is not notarized.
 codesign --deep --force --sign - --timestamp=none "$app"
 codesign --verify --deep --strict --verbose=2 "$app"
