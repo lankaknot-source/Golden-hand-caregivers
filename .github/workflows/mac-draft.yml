@@ -17,6 +17,6 @@ jobs:
           github-token: ${{ github.token }}
       - run: |
           echo "bcf58656d27a04c47f6d394a5c7b3a95e94c43fc35a358524c0d7be67a1acaed  Golden-Hand-Admin-1.0.27-arm64.dmg" | sha256sum -c -
-          gh release create mac-air-1.0.27 Golden-Hand-Admin-1.0.27-arm64.dmg --repo "$GITHUB_REPOSITORY" --target 2327d383d2e51e69cfe83ae1cefd730bbcdd69dc --draft --prerelease --title 'Mac Apple Silicon 1.0.27 preview' --notes 'Manual installation only. Ad-hoc signature, no notarization or automatic updates.'
+          gh release upload mac-air-1.0.27 Golden-Hand-Admin-1.0.27-arm64.dmg --repo "$GITHUB_REPOSITORY"
         env:
           GH_TOKEN: ${{ github.token }}
