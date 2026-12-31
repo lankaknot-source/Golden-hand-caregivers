@@ -2,6 +2,7 @@ name: Mac Apple Silicon build
 on:
   push:
     branches: [build/mac-air-arm64]
+    paths-ignore: [.github/workflows/mac-draft.yml]
 permissions:
   contents: read
 jobs:
