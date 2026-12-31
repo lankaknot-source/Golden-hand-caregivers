@@ -6,9 +6,14 @@ function createUpdateManager({
   setTimeoutFn = setTimeout,
   setIntervalFn = setInterval,
   logger = console,
+  platform = process.platform,
 }) {
   // A standalone preview must never install a published release over the user's app.
   const preview = app.getVersion().includes('-preview.');
+  const manualMac = platform === 'darwin' && app.isPackaged;
+  const disabledMessage = manualMac
+    ? 'This Mac build requires manual updates.'
+    : 'Update checks run in the installed app.';
   let started = false;
   let checking = false;
   let state = {
@@ -43,8 +48,8 @@ function createUpdateManager({
   }
 
   async function checkForUpdates(manual = false) {
-    if (!app.isPackaged || preview) {
-      return publish({ status: 'development', message: 'Update checks run in the installed app.' });
+    if (!app.isPackaged || preview || manualMac) {
+      return publish({ status: 'development', message: disabledMessage });
     }
     if (checking) return { ...state };
 
@@ -74,8 +79,8 @@ function createUpdateManager({
     if (started) return;
     started = true;
 
-    if (!app.isPackaged || preview) {
-      publish({ status: 'development', message: 'Update checks run in the installed app.' });
+    if (!app.isPackaged || preview || manualMac) {
+      publish({ status: 'development', message: disabledMessage });
       return;
     }
 

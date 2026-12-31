@@ -4,7 +4,7 @@ const { EventEmitter } = require('node:events');
 
 const { createUpdateManager } = require('../electron/update-service');
 
-function createFixture({ packaged = true, dialogResponse = 1, version = '1.0.5' } = {}) {
+function createFixture({ packaged = true, platform = 'win32', dialogResponse = 1, version = '1.0.5' } = {}) {
   const autoUpdater = new EventEmitter();
   autoUpdater.checkForUpdates = async () => ({ updateInfo: { version: '1.0.6' } });
   autoUpdater.quitAndInstall = () => { autoUpdater.installed = true; };
@@ -16,6 +16,7 @@ function createFixture({ packaged = true, dialogResponse = 1, version = '1.0.5' 
   };
   const manager = createUpdateManager({
     autoUpdater,
+    platform,
     app: { isPackaged: packaged, getVersion: () => version },
     dialog: { showMessageBox: async () => ({ response: dialogResponse }) },
     getWindow: () => window,
@@ -72,4 +73,12 @@ test('standalone preview does not download or install updates', async () => {
   assert.equal(state.status, 'development');
   assert.equal(fixture.timers.length, 0);
   assert.equal(fixture.manager.installUpdate(), false);
+});
+
+test('ad-hoc Mac builds do not contact the Windows update feed', async () => {
+  const {manager, timers, autoUpdater} = createFixture({platform: 'darwin'});
+  autoUpdater.checkForUpdates = () => assert.fail('Unexpected update check');
+  manager.start();
+  assert.equal(timers.length, 0);
+  assert.match((await manager.checkForUpdates(true)).message, /manual updates/);
 });

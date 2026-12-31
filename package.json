@@ -6,6 +6,7 @@
   "main": "electron/main.js",
   "scripts": {
     "admin:start": "electron .",
+    "admin:mac": "bash scripts/build-mac.sh",
     "admin:dist": "electron-builder --win nsis",
     "test": "node --test tests/*.test.js"
   },
@@ -36,6 +37,16 @@
       "assets/**/*",
       "package.json"
     ],
+    "mac": {
+      "identity": null,
+      "icon": "assets/icon.png",
+      "category": "public.app-category.business",
+      "extendInfo": {
+        "NSCameraUsageDescription": "Use the camera for caregiver video interviews.",
+        "NSMicrophoneUsageDescription": "Use the microphone for caregiver video interviews.",
+        "NSLocalNetworkUsageDescription": "Connect to operations displays on your local network."
+      }
+    },
     "win": {
       "target": "nsis",
       "icon": "assets/icon.png"
