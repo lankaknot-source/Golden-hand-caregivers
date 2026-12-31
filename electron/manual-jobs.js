@@ -4,7 +4,7 @@ function localJobTime(date) {
 
 // Read eligibility and write the assignment and busy flag in one transaction.
 // Ending an old job must never clear a different assignment's busy flag.
-function createJobWriter({ runTransaction, doc, db, isApprovedStaff, adminId }) {
+function createJobWriter({ runTransaction, doc, db, isApprovedStaff, adminId, wallet }) {
   return async (action, input) => {
     if (!input?.id || !adminId() || !['start', 'create', 'end'].includes(action))
       throw Error('Administrator access and a valid job are required.');
@@ -19,7 +19,21 @@ function createJobWriter({ runTransaction, doc, db, isApprovedStaff, adminId }) 
       const user = (await tx.get(userRef)).data();
       if (action === 'end') {
         if (!['ACTIVE', 'SCHEDULED'].includes(job.status)) throw Error('This job has already ended.');
-        tx.update(ref, { status: 'COMPLETED', endedAt: now, endedBy: uid });
+        if (
+          wallet &&
+          (input.status !== job.status ||
+            (input.credited ?? 0) !== (job.credited ?? 0) ||
+            input.caregiverPay !== job.caregiverPay ||
+            input.caregiverId !== job.caregiverId)
+        )
+          throw Error('Job changed. Review the latest pay before closing.');
+        const completed = job.status === 'ACTIVE' && !input.cancel;
+        const changes = { status: completed ? 'COMPLETED' : 'CANCELLED', endedAt: now, endedBy: uid };
+        if (completed && job.caregiverPay != null) {
+          await wallet.complete(tx, { ...job, id: input.id }, userRef, user, uid);
+          changes.credited = job.caregiverPay;
+        }
+        tx.update(ref, changes);
         if (user?.manualAssignmentId === input.id)
           tx.update(userRef, {
             isBusy: false,

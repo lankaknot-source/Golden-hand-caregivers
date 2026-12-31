@@ -542,3 +542,25 @@
   color: white;
   margin: 0 0 8px;
 }
+
+.staff-pay label, #job-pricing label {
+  display: block;
+  margin: 10px 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: #334155;
+}
+.staff-pay input:not([type=checkbox]), .staff-pay select, #job-pricing input {
+  display: block;
+  background: white;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  padding: 10px;
+  margin-top: 4px;
+  width: 100%;
+}
+.staff-pay fieldset {min-width:0}
+.staff-pay [hidden] {display:none!important}
+.staff-pay button:disabled {opacity:.5}
+#modal-payout-section #reload {color:#047857;font-weight:bold}
+#modal-payout-section #choices {max-height:150px;overflow:auto}

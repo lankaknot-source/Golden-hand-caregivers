@@ -449,6 +449,20 @@ service cloud.firestore {
       allow read, write: if isAdmin();
     }
 
+    // Bank receipts are private. Staff may read only their own ledger.
+    match /transactions/{id} {
+      allow read: if isAdmin() || isOwner(resource.data.userId);
+      allow create: if isAdmin() || (
+        isOwner(request.resource.data.userId)
+        && request.resource.data.type in ['FEE', 'PACKAGE_FEE']
+        && request.resource.data.keys().hasOnly([
+          'id', 'userId', 'type', 'amount', 'description', 'timestamp'
+        ])
+        && !id.matches('^(paid_|manual_|earn_).*')
+      );
+      allow update, delete: if isAdmin();
+    }
+
     match /{collection}/{document} {
 
       allow read, write: if signedIn()
@@ -459,6 +473,7 @@ service cloud.firestore {
         && collection != 'account_deletion_requests'
         && collection != 'account_deletion_locks'
         && collection != 'website_leads'
+        && collection != 'transactions'
         && collection != 'manual_assignments'
         && collection != 'app_announcements'
         && collection != 'settings';
